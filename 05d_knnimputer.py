@@ -19,7 +19,7 @@ from sklearn.impute import KNNImputer
 # To fill the missing Salary for row 2 (Age 40), the imputer looks for the closest matches based on the Age column.
 # It averages the salaries of those two closest neighbors ((35 + 85) / 2 = 60.0) and uses that to fill the missing slot.
 data = pd.DataFrame(
-    {"Age":[25,30,35,40], "Salary": [30, 35, np.nan, 85]}
+    {"Age":[25,30,35,40], "Salary": [30, 35, np.nan, 75]}
 )
 
 # 2. Create the imputer looking at the 2 nearest neighbors (n_neighbors=2)

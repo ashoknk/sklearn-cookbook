@@ -8,6 +8,9 @@ This script demonstrates:
 3. Fitting the imputer and replacing the missing Salary value.
 4. Displaying the learned median statistic and the imputed DataFrame.
 
+SimpleImputer is a scikit-learn class used to fill in missing values in a dataset by replacing placeholders 
+like NaN with statistical values such as the mean, median, most frequent value, or a fixed constant
+
 strategy="median"
     The exact middle value when the data is sorted.
     Robust/Immune (outliers do not shift the middle).
