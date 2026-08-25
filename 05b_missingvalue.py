@@ -26,7 +26,9 @@ data = pd.DataFrame(
 # 2. Count the grand total of missing values
 # https://pandas.pydata.org/docs/reference/api/pandas.isna.html
 # print(data.isna())
+
 # print(data.isna().sum())
+
 total_columns_withmissing = data.isna().sum().to_dict()
 total_missing = data.isna().sum().sum()
 

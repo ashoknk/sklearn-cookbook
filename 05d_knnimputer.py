@@ -7,6 +7,12 @@ This script demonstrates:
 2. Configuring Scikit-Learn's KNNImputer with two nearest neighbors.
 3. Filling the missing value using uniformly weighted neighboring samples.
 4. Converting the imputed array back to a Pandas DataFrame and displaying it.
+
+
+Multivariate Imputation using `KNNImputer` (leverages inter-feature distances).
+    Instead of looking at just one column, it looks at the entire row of the missing person. 
+    Let's look at this student's profile. They turned in all their homework, got an A on the quiz. 
+    Let's find 3 other students with that exact same profile and average their test scores instead
 ===============================================================================
 """
 
@@ -16,10 +22,16 @@ from sklearn.impute import KNNImputer
 
 # 1. Create a dataset where rows represent people (Age, Salary in thousands)
 # Note: The third person is missing their salary
-# To fill the missing Salary for row 2 (Age 40), the imputer looks for the closest matches based on the Age column.
-# It averages the salaries of those two closest neighbors ((35 + 85) / 2 = 60.0) and uses that to fill the missing slot.
+# To fill the missing Salary , the imputer looks for the closest matches based on the Age column.
+
+# Scale Age and Salary so distances are evaluated fairly (or add a 3rd feature like Experience)
+# NOTE try chanign the age values and see the np.nan value 
 data = pd.DataFrame(
-    {"Age":[25,30,35,40], "Salary": [30, 35, np.nan, 75]}
+    {
+        "Age": [21, 22, 23, 24, 25, 50, 52],
+        "Experience_Years": [1, 1, 2, 3, 4, 20, 22],
+        "Salary": [44, 45, np.nan, 52, 55, 110, 115]  # Missing salary for row 1
+    }
 )
 
 # 2. Create the imputer looking at the 2 nearest neighbors (n_neighbors=2)

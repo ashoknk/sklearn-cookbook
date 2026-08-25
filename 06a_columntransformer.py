@@ -1,3 +1,31 @@
+"""
+===============================================================================
+Scikit-Learn Workflow Automation: ColumnTransformer Mechanics
+===============================================================================
+Automates data preprocessing for datasets with mixed data types (numeric 
+and categorical) by applying type-specific transformations in a single, 
+streamlined step.
+
+1. Dataset Creation:
+   Generates a sample DataFrame containing both numerical ('Age', 'Income') 
+   and categorical ('City', 'Weather') columns with missing values (NaNs)
+
+2. Transformer Configuration:
+   Sets up a `ColumnTransformer` paired with `make_column_selector` to:
+   - Route numerical features (`np.number`) to a mean `SimpleImputer`
+   - Route categorical features (`object`) to a most-frequent `SimpleImputer`
+
+3. Execution (`fit_transform`):
+   Scans the DataFrame columns dynamically based on data type, calculates 
+   imputation statistics (mean/mode), and fills the missing values
+
+4. Data Reconstruction:
+   Converts the resulting NumPy array back into a structured DataFrame
+   retaining the transformer column sequence (numerical features followed 
+   by categorical features)
+===============================================================================
+"""
+
 import pandas as pd
 import numpy as np
 from sklearn.compose import ColumnTransformer, make_column_selector
@@ -14,6 +42,7 @@ data = pd.DataFrame({
 print("Original Data with NaNs:")
 print(data)
 print("\n" + "="*40 + "\n")
+
 
 # 2. Set up the ColumnTransformer using make_column_selector
 # It automatically scans data types (numbers vs objects/strings)

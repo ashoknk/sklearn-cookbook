@@ -44,9 +44,9 @@ def main():
     # Inject np.nan into approximately 10% of total entries randomly
     # creates a boolean mask (an array of True and False values) where roughly 10% of the entries are True
     mask = np.random.rand(*X_missing.shape) < 0.10
-    # print("mask",mask.shape,type(mask) )
+    print("mask",mask.shape,type(mask) )
     X_missing[mask] = np.nan
-    # print("X_missing",X_missing.shape,type(X_missing) )
+    print("X_missing",X_missing.shape,type(X_missing) )
     
     total_cells = X_missing.size
     missing_cells = X_missing.isna().sum().sum()
@@ -55,7 +55,6 @@ def main():
     print(
         f"Injected Missing (NaN): {missing_cells} cells ({missing_cells / total_cells * 100:.2f}%)"
     )
-
 
     # Select a specific row index with missing values to track across both methods . 
     # Returns the index of the first row with missing data
@@ -94,11 +93,12 @@ def main():
     X_simple = pd.DataFrame(
         X_simple_array, columns=X_missing.columns, index=X_missing.index
     )
-    # print("type of X_simple_array:", type(X_simple_array)) # NOTE Debugging 
-    # print("type of X_missing:", type(X_missing)) # NOTE Debugging 
-    # print("X_missing.columns, X_missing.index:", X_missing.columns, X_missing.index) # NOTE Debugging line to check columns and index
+    print("type of X_simple_array:", type(X_simple_array)) # NOTE Debugging 
+    print("type of X_missing:", type(X_missing)) # NOTE Debugging 
+    print("X_missing.columns, X_missing.index:", X_missing.columns, X_missing.index) # NOTE Debugging line to check columns and index
 
     # zip() synchronizes two sequences so the loop receives matching values.
+    # The values simple_imputer.statistics_ are the median values that SimpleImputer calculated for each column across all 442 rows in the dataset:
     print("simple_imputer.statistics_:", simple_imputer.statistics_) # NOTE Debugging 
     print("\nLearned Column Medians:")
     for col, val in zip(X_missing.columns, simple_imputer.statistics_):
@@ -108,6 +108,7 @@ def main():
     print("\n[SimpleImputer Output for Tracked Row]")
     print(X_simple.loc[sample_idx].round(5).to_dict())
 
+
     # =========================================================================
     # APPROACH 2: MULTIVARIATE IMPUTATION (KNNImputer)
     # =========================================================================
@@ -116,14 +117,14 @@ def main():
     # CONCEPTUAL MECHANICS:
     # - "Multivariate" means it uses information from ALL available features simultaneously.
     # - How KNNImputer Works:
-    #   1. For a sample row $i$ containing missing value(s), it identifies its $K$ nearest
+    #   1. For a sample row i containing missing value(s), it identifies its K nearest
     #      neighbor rows using Euclidean distance calculated across non-missing features.
     #      (Distance Metric: NaN-Euclidean distance: $d(x, y) = sqrt{frac{p}{p_{common}} sum (x_i - y_i)^2}$)
-    #   2. Once the $K$ nearest complete neighbors are found, it averages their values
+    #   2. Once the K nearest complete neighbors are found, it averages their values
     #      (weighted or unweighted) to intelligently estimate the missing cell.
     #
     # ADVANTAGES: Preserves underlying relationships and multi-feature interactions.
-    # DISADVANTAGES: Computationally expensive ($O(N^2)$ distance computations).
+    # DISADVANTAGES: Computationally expensive (O(N^2) distance computations).
 
     knn_imputer = KNNImputer(n_neighbors=5, weights="uniform")
 
@@ -137,6 +138,7 @@ def main():
     print("\n[KNNImputer Output for Tracked Row]")
     print(X_knn.loc[sample_idx].round(5).to_dict())
 
+
     # =========================================================================
     # EVALUATION & ACCURACY COMPARISON
     # =========================================================================
@@ -146,12 +148,19 @@ def main():
     # Measure Mean Absolute Error (MAE) strictly on the modified (NaN) cells
     # MAE - a metric that tells you, on average, how far off your model's predictions are from the actual target values
     # nan_mask - where the values were made missing. True: this cell originally became NaN , False: this cell was not missing
+
+    """MAE measures the average absolute difference between the imputed values and the true original values:
+        MAE = |predicted_value - true_value|
+        Lower MAE = imputed values are closer to the original ground truth = better accuracy
+        Higher MAE = imputed values are further from the original ground truth = worse accuracy"""
+        
     nan_mask = X_missing.isna()
     print("type(nan_mask)", type(nan_mask)) #NOTE Debugging
 
     simple_mae = np.abs(
         X_original.values[nan_mask] - X_simple.values[nan_mask]
     ).mean()
+    
     knn_mae = np.abs(X_original.values[nan_mask] - X_knn.values[nan_mask]).mean()
 
     print(
