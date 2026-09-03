@@ -20,8 +20,7 @@ log_loss and roc_auc_score are dataset-level aggregate metrics. They require a c
     true labels across an entire dataset (or test split) to calculate a single summary score.
 
 predict_proba() produces individual predictions: It outputs raw probability scores for each specific sample independently. 
-    Printing five rows in the console was done purely for display purposes to keep the terminal output short and easy to read.
-     Underneath, y_proba contained predictions for all test samples
+
 ===============================================================================
 """
 
@@ -83,7 +82,7 @@ def main():
         print(
             f"Sample {i+1} | True Label: {y_test[i]} | P(y=0): {y_proba[i, 0]:.4f} | P(y=1): {y_proba[i, 1]:.4f}"
         )
-
+    
     print("\n===========================================================================")
     print("  3. EVALUATING LOG LOSS & ROC-AUC SCORE")
     print("===========================================================================")
@@ -91,6 +90,8 @@ def main():
     """
     2. Evaluating Log Loss:
     Log Loss measures how confident and accurate your model's probabilities are.
+    Measures how close predicted probabilities are to the true binary labels (0 or 1).
+    Lower log_loss indicates better, more confident predictions (0.0 is perfect).
     
     - Range: 0.0 to Infinity
     - Ideal Score: 0.0 (Perfect accuracy with 100% confidence)
@@ -98,7 +99,7 @@ def main():
     Interpretation:
     - ex.A score like 0.0916 is extremely good, indicating very low prediction error.
     """
-    # Calculate Log Loss (takes full probability matrix or P(y=1))
+
     test_log_loss = log_loss(y_test, y_proba)
 
 

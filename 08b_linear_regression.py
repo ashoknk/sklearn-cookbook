@@ -11,7 +11,7 @@ This script demonstrates:
 
 Workflow:
   Load Data  -->  Train/Test Split  -->  Create Model --->  Fit OLS Model  -->  Predict Target  --> Score/Error
-  load_diabetes   train_test_split       LinearRegression   fit()              predict              mean_squared_error
+  load_diabetes   train_test_split       LinearRegression   fit()              predict              mean_absolute_error
                                                                                                     mean_squared_error/r2_score
 
 ===============================================================================
@@ -56,7 +56,9 @@ def main():
     print_section("2. Fitting Ordinary Least Squares (LinearRegression)")
 
     # CONCEPTUAL / MATHEMATICAL MECHANICS OF OLS:
-    # - Model equation: y_hat = w_1*x_1 + w_2*x_2 + ... + w_p*x_p + b. or y = w * x + b
+    # - Model equation: 
+    # y = w. X + b for a single feature
+    # y =  w_1 . x_1 + w_2. x_2 + ... + w_n. x_n + b for multiple features
     # - Objective: Minimize the Residual Sum of Squares (RSS):
     #   RSS = sum( (y_i - y_hat_i)^2 )
     # - LinearRegression computes exact closed-form analytical solutions using
@@ -74,9 +76,10 @@ def main():
         {"Feature": X.columns, "Coefficient": model.coef_}
     ).sort_values(by="Coefficient", key=abs, ascending=False)
     print(coef_df.to_string(index=False))
-    print("model.intercept_", type(model.intercept_))
-    print("model.coef_", type(model.coef_))
-    print("X.columns", type(X.columns))
+    # print("model.intercept_", type(model.intercept_))
+    # print("model.coef_", type(model.coef_))
+    # print("X.columns", type(X.columns))
+    
 
     # =========================================================================
     # STEP 3: Generate Predictions
@@ -98,6 +101,7 @@ def main():
     # then converts the entire table into a plain text, console-friendly string
     print("\n[Sample Predictions vs Ground Truth (First 5 Rows)]")
     print(sample_comparison.round(2).to_string(index=False))
+    
 
     # =========================================================================
     # STEP 4: Compute & Interpret Goodness-of-Fit Error Metrics

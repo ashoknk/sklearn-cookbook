@@ -51,30 +51,31 @@ def main():
 
     print(f"Dataset Dimensions : {X.shape[0]} samples, {X.shape[1]} original features (pixels)")
     print(f"Train / Test Split : {X_train.shape[0]} train / {X_test.shape[0]} test samples")
+    
 
     # =========================================================================
     # STEP 2: Mathematical Mechanics of PCA
     # =========================================================================
     print_section("2. Mathematical Mechanics of PCA Space Compression")
 
-    # MATHEMATICAL & CONCEPTUAL MECHANICS OF PCA:
-    #
-    # 1. Unsupervised Geometric Goal:
-    #    - Finds a new set of orthogonal (perpendicular / uncorrelated) coordinate axes,
-    #      called Principal Components, that maximize the variance (spread) of data projection.
-    #    - First Principal Component (PC1): Line passing through the dataset that captures the
-    #      maximum possible variance.
-    #    - Second Principal Component (PC2): Line ORTHOGONAL to PC1 that captures the next
-    #      highest remaining variance, and so forth.
-    #
-    # 2. Linear Algebra Behind PCA:
-    #    a. Compute Covariance Matrix Σ = (1 / N) * X_scaled^T * X_scaled.
-    #    b. Compute Eigenvalues (λ) and Eigenvectors (v) via Eigen Decomposition or SVD:
-    #       Σ * v = λ * v
-    #       - Eigenvectors (v): Define the directions of the new principal axes.
-    #       - Eigenvalues (λ): Quantify the magnitude of total variance captured along each axis.
-    #    c. Rank eigenvectors by eigenvalues in descending order and select top k components.
-    #    d. Transform matrix: X_compressed = X_scaled * V_k (Matrix projection into k-D space).
+    """
+    HOW PRINCIPAL COMPONENT ANALYSIS (PCA) WORKS:
+
+    1. What PCA Tries to Do:
+    - PCA simplifies your data by creating a new set of independent, non-overlapping directions called Principal Components.
+    - The First Component (PC1) is a straight line drawn through the data that captures 
+        the widest possible spread (variance) of your information.
+    - The Second Component (PC2) is drawn at a strict 90-degree angle to the first line, 
+        capturing the next largest amount of remaining spread, and so on.
+
+    2. How it Works Step-by-Step:
+    a. Calculates how all features relate to each other in your dataset.
+    b. Finds the main directions of the data and measures how much information each direction holds.
+        - Directions show where the data stretches the most.
+        - Amounts show how much total information each direction retains.
+    c. Ranks these directions from most informative to least informative and keeps only the top ones you select.
+    d. Projects your original dataset onto these selected directions to compress the data down to a smaller, simpler format.
+    """
 
     # Fit PCA specifying target preserved variance threshold (e.g., retain 90% of total variance)
     # Alternatively, specify fixed integer component count (e.g., n_components=15)
@@ -89,6 +90,9 @@ def main():
     print_section("3. Explained Variance Ratio & Dimensionality Reduction Metrics")
 
     var_ratios = pca.explained_variance_ratio_
+    # Calculates the cumulative sum to show how much 
+    # total variance is captured as you add more components
+    # Helps you decide how many components to keep
     cumulative_variance = np.cumsum(var_ratios)
 
     print(f"Original Feature Dimension : {X_train.shape[1]} features")
@@ -108,6 +112,7 @@ def main():
     )
     print("\n[Top 8 Principal Components Variance Breakdown]")
     print(comp_df.round(4).to_string(index=False))
+    
 
     # =========================================================================
     # STEP 4: Downstream Model Acceleration Test

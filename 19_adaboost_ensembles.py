@@ -2,6 +2,15 @@
 ===============================================================================
 Sequential Ensemble Adjustments: Adaptive Boosting (AdaBoost)
 ===============================================================================
+
+An AdaBoostClassifier builds a strong model by combining many simple, weak models. 
+It fixes past mistakes by giving more weight to hard data points in each step
+
+Ensemble modeling is a ML technique that combines multiple individual models—often called base learners/ weak learners—into a single, 
+more accurate and robust predictive model
+https://scikit-learn.org/stable/auto_examples/ensemble/index.html
+https://scikit-learn.org/stable/api/sklearn.ensemble.html
+
 This script demonstrates:
 1. Training an AdaBoostClassifier using decision stumps (1-split trees).
 2. The mathematical and conceptual mechanics of adaptive sample reweighting.
@@ -39,6 +48,7 @@ def main():
 
     print(f"Dataset Shape : {X.shape[0]} samples, {X.shape[1]} features")
     print(f"Train/Test    : {X_train.shape[0]} train / {X_test.shape[0]} test samples")
+    
 
     # =========================================================================
     # STEP 2: Baseline Model — A Single Weak Estimator (Decision Stump)
@@ -58,44 +68,77 @@ def main():
 
     print(f"  Single Stump Train Accuracy : {stump_train_acc * 100:.2f}%")
     print(f"  Single Stump Test Accuracy  : {stump_test_acc * 100:.2f}%")
+    
 
     # =========================================================================
     # STEP 3: Sequential Adaptive Boosting via AdaBoostClassifier
     # =========================================================================
     print_section("3. Sequential Ensemble: AdaBoostClassifier")
 
-    # MATHEMATICAL & CONCEPTUAL MECHANICS OF ADABOOST (SAMME / AdaBoost.M1):
-    #
-    # 1. Uniform Initialization of Sample Weights:
-    #    - At iteration t = 1, every training sample i is assigned equal weight:
-    #      w_i^(1) = 1 / N  (for i = 1, 2, ..., N).
-    #
-    # 2. Sequential Base Learner Fitting (Iteration t = 1 to M):
-    #    a. Train weak learner h_t(x) on training data weighted by w_i^(t).
-    #    b. Compute weighted error rate:
-    #       e_t = sum_{i: h_t(x_i) != y_i} w_i^(t) / sum_i w_i^(t)
-    #    c. Compute estimator weight / voting power (α_t):
-    #       α_t = learning_rate * [ ln( (1 - e_t) / e_t ) + ln(K - 1) ]
-    #       (where K is the number of classes; for binary, ln(K-1) = 0).
-    #       - If error e_t is small, estimator weight α_t is HIGH.
-    #       - If error e_t is high (near 0.5), estimator weight α_t is NEAR 0.
-    #
-    # 3. Adaptive Sample Weight Update (Fixing Mistakes):
-    #    - Update weights for the next iteration (t + 1):
-    #      w_i^(t+1) = w_i^(t) * exp( α_t * I(h_t(x_i) != y_i) )
-    #    - MISCLASSIFIED samples are scaled UP (multiplied by e^α_t > 1).
-    #    - CORRECTLY classified samples keep their weight relative to incorrectly classified ones.
-    #    - Re-normalize weights so sum(w_i^(t+1)) = 1.
-    #
-    # 4. Final Weighted Majority Vote Ensembling:
-    #    H(x) = argmax_c sum_{t=1}^M α_t * I( h_t(x) == c )
+    """
+    ===============================================================================
+    HOW ADABOOST WORKS (SIMPLE CONCEPTUAL BREAKDOWN)
+    ===============================================================================
+
+    1. Initialization (Setting Fair Starting Weights):
+      - Every row in your dataset starts out with equal importance.
+      - No single data point is given special priority at the beginning.
+
+    2. Sequential Model Training & Scoring:
+      - Train a simple, weak model (like a 1-split decision tree) on the weighted data.
+      - Measure how many mistakes this model makes on the dataset.
+      - Give the model a "voting score" based on its accuracy:
+        * Models with VERY FEW mistakes get a high voting power.
+        * Models with MANY mistakes get near-zero voting power.
+
+    3. Adaptive Weight Update (Fixing Mistakes):
+      - Look closely at the data points the current model got wrong.
+      - Boost the importance weight on those misclassified data points.
+      - Keep the weight of correctly guessed points lower.
+      - The next model in line is now forced to focus heavily on solving those 
+        hard, previously missed data points.
+
+    4. Final Weighted Majority Vote:
+      - When a new, unseen sample comes in, every model in the chain makes a prediction.
+      - Instead of a simple "one model, one vote" rule, votes are weighted by each 
+        model's accuracy score.
+      - Accurate models get a much bigger say in the final prediction than weak ones.
+    """
+    """
+    ===============================================================================
+    HOW ADABOOST FIXES MISTAKES AND UPDATES SAMPLE WEIGHTS
+    ===============================================================================
+
+    AdaBoost fixes mistakes sequentially using a simple sample reweighting process:
+
+    1. Start Equal:
+      - At the beginning, every row in your training set gets the exact same 
+        weight (w_i = 1 / N).
+
+    2. Train Stump 1:
+      - The first decision stump makes its predictions.
+
+    3. Increase Weight on Mistakes:
+      - For every row Stump 1 gets wrong, AdaBoost increases that row's 
+        importance weight.
+      - For rows it got right, the weight stays lower.
+
+    4. Train Stump 2:
+      - The second stump is forced to pay extra attention to the high-weight 
+        (previously misclassified) rows.
+
+    5. Repeat:
+      - This process repeats sequentially up to 50 times (or n_estimators).
+
+    Data Flow:
+    Data Points -> [Stump 1] -> Wrong rows get BIGGER weight -> [Stump 2 focuses on big rows] -> ...
+    """
 
     # In modern Scikit-Learn, base_estimator is passed via `estimator`
     adaboost = AdaBoostClassifier(
         estimator=DecisionTreeClassifier(max_depth=1),
-        n_estimators=50,      # Sequential chain of 50 boosted decision stumps
+        n_estimators=50,      # Sequential chain of 50 boosted decision stumps i.e.using 50 models
         learning_rate=1.0,    # Shrinks the contribution of each stump (α_t * learning_rate)
-        algorithm="SAMME",    # Discrete AdaBoost algorithm using classification outputs
         random_state=42,
     )
 
@@ -104,10 +147,12 @@ def main():
     ada_train_acc = accuracy_score(y_train, adaboost.predict(X_train))
     ada_test_acc = accuracy_score(y_test, adaboost.predict(X_test))
 
+    # estimator_weights_ - Weights for each estimator in the boosted ensemble.
     print(f"  AdaBoost Train Accuracy     : {ada_train_acc * 100:.2f}%")
     print(f"  AdaBoost Test Accuracy      : {ada_test_acc * 100:.2f}%")
     print(f"  Estimator Weights (α_t) Max : {np.max(adaboost.estimator_weights_):.4f}")
     print(f"  Estimator Weights (α_t) Min : {np.min(adaboost.estimator_weights_):.4f}")
+    
 
     # =========================================================================
     # STEP 4: Inspecting Estimator Progression & Comparison
@@ -115,6 +160,7 @@ def main():
     print_section("4. Performance Progression Across Sequential Boosting Steps")
 
     # Track how test accuracy evolves as more stumps are sequentially added
+    # staged_predict(X_test) gives you predictions at EVERY stage of the boosting process
     staged_scores = [
         accuracy_score(y_test, y_pred)
         for y_pred in adaboost.staged_predict(X_test)

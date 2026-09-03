@@ -9,11 +9,10 @@ This script demonstrates Bag-of-Words (BoW) text processing using CountVectorize
 4. Combining Filters: Applying stop words removal and bigram extraction together.
 
 CountVectorizer: Turns text into numbers by counting how often each word appears
+https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.CountVectorizer.html
 ===============================================================================
 """
-
 from sklearn.feature_extraction.text import CountVectorizer
-
 
 def main():
     # 1. Define a simple text corpus (list of documents)
@@ -32,6 +31,7 @@ def main():
 
     print("Vocabulary:", vectorizer.get_feature_names_out())
     print("Count Matrix:\n", X.toarray())
+    
 
     print("\n" + "=" * 70)
     print("  2. STOP WORDS REMOVAL (FILTERING COMMON WORDS)")
@@ -43,6 +43,8 @@ def main():
     print("Vocabulary (Filtered):", vectorizer_sw.get_feature_names_out())
     print("Count Matrix:\n", X_sw.toarray())
 
+    
+
     print("\n" + "=" * 70)
     print("  3. N-GRAMS ONLY (BIGRAMS / 2-WORD PAIRS)")
     print("=" * 70)
@@ -52,6 +54,7 @@ def main():
 
     print("Vocabulary (Bigrams):", vectorizer_ng.get_feature_names_out())
     print("Count Matrix:\n", X_ng.toarray())
+    
 
     print("\n" + "=" * 70)
     print("  4. COMBINED: STOP WORDS + BIGRAMS")
@@ -66,3 +69,30 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+"""
+The get_feature_names_out() method returns the vocabulary (unique words) that 
+CountVectorizer automatically learned from your text data. 
+Let me show you what it does and how you can control it.
+
+1. Control Vocabulary Size:
+
+vectorizer = CountVectorizer(
+    stop_words="english",
+    max_features=50,        # Limit to top 50 most frequent words
+    min_df=2,              # Word must appear in at least 2 documents
+    max_df=0.8             # Ignore words in more than 80% of docs
+)
+2. Control Word Processing:
+
+vectorizer = CountVectorizer(
+    lowercase=False,        # Keep original case
+    stop_words=None,       # Include all words (no stop word removal)
+    ngram_range=(1, 2),    # Include single words AND word pairs
+    token_pattern=r'\b[a-zA-Z]{3,}\b'  # Only words 3+ letters
+)
+3. Provide Your Own Vocabulary:
+
+custom_vocab = ['python', 'database', 'football', 'goal', 'server', 'player']
+vectorizer = CountVectorizer(vocabulary=custom_vocab)"""    

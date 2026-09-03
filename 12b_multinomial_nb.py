@@ -10,7 +10,34 @@ This script demonstrates an end-to-end NLP classification pipeline:
 3. Test Inference: Vectorizing unseen test messages using the fitted vocabulary 
    and predicting binary categories ('spam' vs. 'not spam').
 
-MultinomialNB: A classifier designed for data with discrete features like word counts.
+Naive Bayes is a classification algorithm based on probability (Bayes' Theorem).
+It is called "naive" because it makes one simple, slightly unrealistic assumption:
+It assumes every piece of information (feature) is completely independent of 
+the others when predicting an outcome.
+
+MultinomialNB (Multinomial Naive Bayes): 
+A classifier designed for data with discrete features like word counts in text classification.
+   
+   - WHAT IT EXPECTS:
+     Discrete frequency counts or word counts (non-negative whole numbers).
+   
+   - REAL-WORLD EXAMPLE:
+     Spam Detection in Email.
+     You convert an email into a list of word counts:
+       - Count of "Free": 4 times
+       - Count of "Winner": 2 times
+       - Count of "Meeting": 0 times
+     The model calculates the probability of an email being Spam based on 
+     the frequency of these specific words.
+
+   - PROS:
+     + Industry standard for text classification and Natural Language Processing (NLP).
+     + Performs well with sparse data (matrices full of zeros where words are absent).
+   
+   - CONS:
+     - Cannot handle negative numbers.
+     - Struggles with continuous measurement features unless they are converted 
+       into frequency bins.
 ===============================================================================
 """
 

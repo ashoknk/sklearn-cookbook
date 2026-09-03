@@ -2,6 +2,20 @@
 ===============================================================================
 Parallel Decision Tree Bagging: RandomForestClassifier & Variance Reduction
 ===============================================================================
+
+A Random Forest Classifier is a popular machine learning algorithm primarily used 
+to predict categorical classes by combining the predictions of multiple individual decision trees. 
+Instead of relying on a single tree, it leverages a "wisdom of the crowds" approach where each tree casts a vote, 
+and the majority vote determines the final classification
+
+A DecisionTreeClassifier builds a single tree that splits data using explicit rules, 
+while a RandomForestClassifier builds an ensemble of many randomized trees and combines their votes
+
+Gini Impurity and Entropy are mathematical metrics used to measure the disorder or randomness within a group of data points.
+Reducing them means sorting the data into cleaner, more organized groups so a machine learning model can make accurate predictions.
+ Gini Impurity  - The probability of misclassifying a randomly chosen element
+ Entropy - measures the level of disorder or information uncertainty.
+
 This script demonstrates:
 1. Training a RandomForestClassifier on the Wine dataset.
 2. The core mathematical mechanics of Bagging (Bootstrap Aggregating) and Random Subspace Sampling.
@@ -39,6 +53,7 @@ def main():
 
     print(f"Dataset Dimensions : {X.shape[0]} samples, {X.shape[1]} features")
     print(f"Train/Test Split   : {X_train.shape[0]} train / {X_test.shape[0]} test samples")
+    
 
     # =========================================================================
     # STEP 2: Single Decision Tree (Baseline High-Variance Model)
@@ -58,6 +73,7 @@ def main():
 
     print(f"  Single Tree Train Accuracy : {tree_train_acc * 100:.2f}%")
     print(f"  Single Tree Test Accuracy  : {tree_test_acc * 100:.2f}%")
+    
 
     # =========================================================================
     # STEP 3: Random Forest Ensemble (Bagging Mechanics)
@@ -108,6 +124,7 @@ def main():
     print(f"  Random Forest Test Accuracy  : {rf_test_acc * 100:.2f}%")
     print(f"  Out-of-Bag (OOB) Score       : {rf_model.oob_score_ * 100:.2f}%  (Built-in validation score!)")
 
+
     # =========================================================================
     # STEP 4: Hyperparameter Sensitivity Analysis
     # =========================================================================
@@ -149,6 +166,7 @@ def main():
     exp_df = pd.DataFrame(exp_results)
     print(exp_df.to_string(index=False))
 
+    
     # =========================================================================
     # STEP 5: Feature Importances
     # =========================================================================

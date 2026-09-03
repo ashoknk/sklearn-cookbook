@@ -14,13 +14,15 @@ This script demonstrates:
 import numpy as np
 import pandas as pd
 from sklearn.datasets import make_classification
-from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import (
     KFold,
     StratifiedKFold,
     cross_val_score,
     cross_validate,
 )
+
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
 
@@ -51,6 +53,7 @@ def main():
     print(f"Class Distribution: {dict(pd.Series(y).value_counts())}")
     print(f"  Class 0 (Majority) : {(y == 0).sum()} samples ({(y == 0).mean() * 100:.1f}%)")
     print(f"  Class 1 (Minority) : {(y == 1).sum()} samples ({(y == 1).mean() * 100:.1f}%)")
+    
 
     # =========================================================================
     # STEP 2: Comparing Fold Distribution Mechanics (KFold vs StratifiedKFold)
@@ -81,6 +84,8 @@ def main():
     ):
         kf_class1_cnt = (y[test_idx_kf] == 1).sum()
         skf_class1_cnt = (y[test_idx_skf] == 1).sum()
+        # print("test_idx_kf",len(test_idx_kf)) NOTE Testing
+        # print("test_idx_kf",len(test_idx_skf)) NOTE Testing
 
         kf_pct = (kf_class1_cnt / len(test_idx_kf)) * 100
         skf_pct = (skf_class1_cnt / len(test_idx_skf)) * 100
@@ -88,6 +93,7 @@ def main():
         print(
             f"Fold {i:<7} | {kf_class1_cnt:2d} samples ({kf_pct:5.1f}%) {' ' * 10} | {skf_class1_cnt:2d} samples ({skf_pct:5.1f}%)"
         )
+    
 
     # =========================================================================
     # STEP 3: Dynamic Evaluation via cross_val_score
@@ -98,8 +104,8 @@ def main():
     # - Convenience function to run CV evaluation for a SINGLE metric.
     # - Note: For classification tasks, passing `cv=5` automatically uses StratifiedKFold internally!
     # - Here we explicitly pass our `skf` object to demonstrate control.
+    #  Do not need to call fit or predict manually because cross_val_score manages the complete training, testing, & scoring lifecycle for every fold.
 
-    from sklearn.pipeline import make_pipeline
 
     # Create a pipeline to scale data INSIDE each fold (prevents data leakage)
     pipeline = make_pipeline(StandardScaler(), LogisticRegression(random_state=42))
@@ -108,8 +114,21 @@ def main():
         pipeline, X, y, cv=skf, scoring="roc_auc", n_jobs=-1
     )
 
+    # 4. ROC-AUC (Receiver Operating Characteristic - Area Under Curve)
+    #    - Evaluates model capability across ALL possible probability thresholds (0.0 to 1.0).
+    #    - Measures the probability that the model ranks a randomly chosen positive sample
+    #      higher than a randomly chosen negative sample.
+    #     - Scale: 0.5 = Random guessing, 1.0 = Perfect ranking discrimination.
+    # Instead of evaluating a single hard cutoff (like 50%), ROC-AUC checks how well
+    # the model ranks probabilities across EVERY possible cutoff from 0.0 to 1.0.
+    
+    # Higher ROC-AUC means better separation (ranking accuracy), not higher values.
+    # The model successfully assigns higher probabilities to true Class 1 items than it does to Class 0 items. 
+    # It clearly distinguishes between the two groups.  
+
     print(f"5-Fold ROC-AUC Scores: {scores.round(4)}")
     print(f"Mean ROC-AUC          : {scores.mean():.4f} (± {scores.std():.4f})")
+    
 
     # =========================================================================
     # STEP 4: Advanced Multi-Metric Evaluation via cross_validate
@@ -161,6 +180,18 @@ def main():
     print("\n[Execution Timing Metrics]")
     print(f"  Total Fit Time Across Folds   : {cv_results['fit_time'].sum():.4f} seconds")
     print(f"  Total Score Time Across Folds : {cv_results['score_time'].sum():.4f} seconds")
+
+    """
+    Total Fit Time Across Folds: 
+        The cumulative time (in seconds) the computer spent training the model across all cross-validation folds.
+    Total Score Time Across Folds: 
+        The cumulative time (in seconds) the computer spent evaluating/predicting using the trained model on the test splits across all folds.
+    When a machine learning model works, it goes through two distinct stages: Learning and Testing.
+
+    Fit Time is 'Study Time': 
+        This is how long the algorithm spent analyzing the training data to learn patterns.
+    Score Time is 'Exam Time': 
+        This is how long the algorithm took to make predictions on unseen data and calculate its final test score."""
 
     print("\n" + "=" * 75)
     print("  SUMMARY FOR PRODUCTION CROSS-VALIDATION")

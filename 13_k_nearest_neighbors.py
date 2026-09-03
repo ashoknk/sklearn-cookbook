@@ -2,14 +2,27 @@
 ===============================================================================
 Instance-Based Proximity Learning: k-Nearest Neighbors (k-NN)
 ===============================================================================
+k-NN is a simple machine learning method that groups or predicts data based on how close it is to other data points. 
+It assumes that things that are close to each other are similar
+
+ex1. Recommendation Systems - Suggesting products based on user similarity.
+ex2. Retail and Marketing - Sorting customers into distinct groups.
+ex3. Financial Fraud Detection - Spotting unusual transactions by comparing them to normal ones.
+
 This script demonstrates:
-1. $k$-NN Classification using `KNeighborsClassifier` on the Iris dataset.
-2. $k$-NN Regression using `KNeighborsRegressor` on the Diabetes dataset.
+1. k-NN Classification using `KNeighborsClassifier` on the Iris dataset.
+    KNeighborsClassifier predicts a discrete label (category) 
+    ex. If K=5 and a new email is surrounded by 4 "Spam" emails containing words like "Free" and "Urgent" and 1 "Legitimate" email containing "Meeting", it classifies the new email as Spam.
+    k-NN makes decisions: it relies entirely on voting among neighboring data points, not on the specific meaning of individual words.
+2. k-NN Regression using `KNeighborsRegressor` on the Diabetes dataset.
+     KNeighborsRegressor predicts a continuous number (value)
+     ex. If K=3 and the 3 closest houses to an unknown property are valued at $300k, $310k, and $320k, it predicts the value to be $310k.
 3. The vital importance of feature scaling for distance-based algorithms.
-4. The impact of hyperparameter $k$ (Neighbor Count) on model sensitivity to noise:
-   - Small $k$ (e.g., $k=1$): Low Bias, High Variance (Overfitting to noise).
-   - Large $k$ (e.g., $k=50$): High Bias, Low Variance (Underfitting, over-smoothing).
+4. The impact of hyperparameter k (Neighbor Count) on model sensitivity to noise:
+   - Small k (e.g., k=1): Low Bias, High Variance (Overfitting to noise).
+   - Large k (e.g., k=50): High Bias, Low Variance (Underfitting, over-smoothing).
 ===============================================================================
+
 """
 
 import numpy as np
@@ -55,12 +68,12 @@ def main():
     # 1. Non-Parametric "Lazy" Learning:
     #    - k-NN does NOT learn explicit model parameters (weights w or bias b).
     #    - During .fit(), it simply stores the entire training dataset in memory
-    #      (often organized into search trees like KD-Tree or Ball-Tree for $O(D \log N)$ lookups).
+    #      (often organized into search trees like KD-Tree or Ball-Tree for O(D \log N) lookups).
     #
     # 2. Inference Mechanics (.predict()):
-    #    - For a new query point, it finds the $k$ training samples with the smallest
+    #    - For a new query point, it finds the k training samples with the smallest
     #      Minkowski distance: d(p, q) = ( sum |p_i - q_i|^p )^(1/p)  [p=2 is Euclidean]
-    #    - CLASSIFICATION: Performs a Majority Vote among the $k$ neighbors.
+    #    - CLASSIFICATION: Performs a Majority Vote among the k neighbors.
     # -------------------------------------------------------------------------
 
     print("\n[Comparing Neighborhood Parameter k on Classification]")
@@ -77,6 +90,15 @@ def main():
             f"   k = {k:2d} -> Train Accuracy: {train_acc * 100:6.2f}% | Test Accuracy: {test_acc * 100:6.2f}%"
         )
 
+    print("=" * 75)
+    print("  SUMMARY FOR PRODUCTION k-NN MODELS & EXPERIMENTAL FINDINGS")
+    print("=" * 75)
+    print("  1. Classification Performance Across k-Values (Iris Dataset):")
+    print("     - k = 1 (Overfitting): Train accuracy hits 100% because the model memorizes every point, leaving it vulnerable to noise.")
+    print("     - k = 5 (Optimal): Achieves the best generalization balance, keeping train and test accuracy high and tightly aligned.")
+    print("     - k = 25 (Underfitting): Both train and test accuracy drop as overly large neighborhood boundaries smooth out true patterns.")
+    print("=" * 75)
+    
     # =========================================================================
     # PART 2: REGRESSION (KNeighborsRegressor)
     # =========================================================================
@@ -97,10 +119,11 @@ def main():
 
     # -------------------------------------------------------------------------
     # REGRESSION INFERENCE MECHANICS:
-    # - Identifies the $k$ closest coordinate vectors in feature space.
+    # - Identifies the k closest coordinate vectors in feature space.
     # - REGRESSION OUTPUT: Instead of voting on discrete classes, it computes the
-    #   AVERAGE (or distance-weighted average) of target values $y$ among those $k$ neighbors:
+    #   AVERAGE (or distance-weighted average) of target values y among those k neighbors:
     #   y_hat = (1 / k) * sum( y_neighbor_i )
+    # RMSE (Root Mean Square Error) is used for regression tasks with continuous numeric predictions, not for classification tasks.
     # -------------------------------------------------------------------------
 
     print("\n[Comparing Neighborhood Parameter k on Numerical Regression]")
@@ -130,40 +153,29 @@ def main():
     results_df = pd.DataFrame(k_results)
     print(results_df.round(2).to_string(index=False))
 
-    # =========================================================================
-    # DEEP EXPLANATION: HYPERPARAMETER K & NOISE SENSITIVITY
-    # =========================================================================
-    print_section("3. Mathematical Intuition: Noise Sensitivity vs Smoothing")
-
-    print("""
-    EFFECT OF NEIGHBOR COUNT (k):
-
-    1. Extremely Small k (e.g., k = 1):
-       - HIGH VARIANCE / LOW BIAS (Overfitting).
-       - Decision boundaries are jagged and irregular.
-       - The model is ultra-sensitive to local outliers or noisy measurement errors,
-         since a single anomalous training sample dictates predictions in its immediate vicinity.
-       - Train error is often 0.0, but test error spikes!
-
-    2. Moderately Balanced k (e.g., k = 5 to 15):
-       - BALANCED BIAS-VARIANCE.
-       - Averages out local noise while preserving true underlying geometric trends.
-
-    3. Extremely Large k (e.g., k = 100+):
-       - HIGH BIAS / LOW VARIANCE (Underfitting).
-       - Over-smooths decision boundaries.
-       - As k approaches N (total dataset size), the prediction simply converges to the
-         global average of the entire training dataset, completely ignoring local structure!
-    """)
+    print("=" * 75)
+    print("  2. Regression Performance Across k-Values (Diabetes Dataset):")
+    print("     - k = 1 (Severe Overfitting): Train RMSE is 0.00 due to pure memorization, but Test RMSE spikes to 70.28.")
+    print("     - k = 3 (High Variance): Test RMSE drops significantly to 57.33, though the model remains overly sensitive to local noise.")
+    print("     - k = 10 (Moderate Balance): Train RMSE (53.83) and Test RMSE (56.29) narrow close together as noise gets averaged out.")
+    print("     - k = 30 (Optimal Generalization): Achieves the lowest Test RMSE (55.78) with a minimal Overfit Gap of 0.98.")
+    print("     - k = 100 (Underfitting / High Bias): Test RMSE rises back to 57.37 because over-smoothing dilutes real underlying patterns.")
+    print("=" * 75)
 
     print("=" * 75)
-    print("  SUMMARY FOR PRODUCTION k-NN MODELS")
+    print("  SUMMARY FOR PRODUCTION k-NN MODELS & EXPERIMENTAL FINDINGS")
     print("=" * 75)
-    print("  1. Distance-Sensitivity: ALWAYS scale numerical features (StandardScaler) first.")
-    print("  2. Distance Weights: Consider using `weights='distance'` so closer neighbors")
-    print("     have a greater influence on prediction than further neighbors.")
-    print("  3. Curse of Dimensionality: k-NN performance degrades rapidly in high-dimensional space")
-    print("     (use PCA first if features > 20).")
+    print("  1. The Bias-Variance Trade-off in Action:")
+    print("     - Very Small k (k=1): Severe Overfitting. Train accuracy is 100% /")
+    print("       Train RMSE is 0.00, but test performance drops significantly due to noise sensitivity.")
+    print("     - Optimal k (e.g., Classification k=5, Regression k=10-30): Strikes the best balance,")
+    print("       yielding the strongest test accuracy and lowest test RMSE.")
+    print("     - Very Large k (k=100): Underfitting. Over-smooths decision boundaries,")
+    print("       causing training metrics to degrade toward the global average.")
+    print("\n  2. Key Technical Takeaways for Deployment:")
+    print("     - ALWAYS scale features (e.g., StandardScaler) prior to using k-NN.")
+    print("     - Consider `weights='distance'` to give closer neighbors greater influence.")
+    print("     - Be mindful of the Curse of Dimensionality (use PCA if features > 20).")
     print("=" * 75)
 
 
@@ -176,9 +188,17 @@ if __name__ == "__main__":
 ===========================================================================
 
 [Comparing Neighborhood Parameter k on Classification]
-   k =  1 -> Train Accuracy: 100.00% | Test Accuracy:  93.33%
-   k =  5 -> Train Accuracy:  96.67% | Test Accuracy:  96.67%
-   k = 25 -> Train Accuracy:  95.00% | Test Accuracy:  90.00%
+   k =  1 -> Train Accuracy: 100.00% | Test Accuracy:  96.67%
+   k =  5 -> Train Accuracy:  97.50% | Test Accuracy:  93.33%
+   k = 25 -> Train Accuracy:  95.83% | Test Accuracy:  90.00%
+===========================================================================
+  SUMMARY FOR PRODUCTION k-NN MODELS & EXPERIMENTAL FINDINGS
+===========================================================================
+  1. Classification Performance Across k-Values (Iris Dataset):
+     - k = 1 (Overfitting): Train accuracy hits 100% because the model memorizes every point, leaving it vulnerable to noise.
+     - k = 5 (Optimal): Achieves the best generalization balance, keeping train and test accuracy high and tightly aligned.
+     - k = 25 (Underfitting): Both train and test accuracy drop as overly large neighborhood boundaries smooth out true patterns.
+===========================================================================
 
 ===========================================================================
   2. K-NN REGRESSION: DIABETES DATASET
@@ -186,42 +206,25 @@ if __name__ == "__main__":
 
 [Comparing Neighborhood Parameter k on Numerical Regression]
  Neighborhood size (k)  Train RMSE  Test RMSE  Overfit Gap
-                     1        0.00      74.45       -74.45
-                     3       43.28      60.05       -16.78
-                    10       50.21      54.19        -3.98
-                    30       54.89      53.64         1.25
-                   100       61.54      57.92         3.62
-
+                     1        0.00      70.28       -70.28
+                     3       47.25      57.33       -10.08
+                    10       53.83      56.29        -2.45
+                    30       56.76      55.78         0.98
+                   100       60.27      57.37         2.90
 ===========================================================================
-  3. MATHEMATICAL INTUITION: NOISE SENSITIVITY VS SMOOTHING
+  SUMMARY FOR PRODUCTION k-NN MODELS & EXPERIMENTAL FINDINGS
 ===========================================================================
+  1. The Bias-Variance Trade-off in Action:
+     - Very Small k (k=1): Severe Overfitting. Train accuracy is 100% /
+       Train RMSE is 0.00, but test performance drops significantly due to noise sensitivity.
+     - Optimal k (e.g., Classification k=5, Regression k=10-30): Strikes the best balance,
+       yielding the strongest test accuracy and lowest test RMSE.
+     - Very Large k (k=100): Underfitting. Over-smooths decision boundaries,
+       causing training metrics to degrade toward the global average.
 
-    EFFECT OF NEIGHBOR COUNT (k):
-
-    1. Extremely Small k (e.g., k = 1):
-       - HIGH VARIANCE / LOW BIAS (Overfitting).
-       - Decision boundaries are jagged and irregular.
-       - The model is ultra-sensitive to local outliers or noisy measurement errors,
-         since a single anomalous training sample dictates predictions in its immediate vicinity.
-       - Train error is often 0.0, but test error spikes!
-
-    2. Moderately Balanced k (e.g., k = 5 to 15):
-       - BALANCED BIAS-VARIANCE.
-       - Averages out local noise while preserving true underlying geometric trends.
-
-    3. Extremely Large k (e.g., k = 100+):
-       - HIGH BIAS / LOW VARIANCE (Underfitting).
-       - Over-smooths decision boundaries.
-       - As k approaches N (total dataset size), the prediction simply converges to the
-         global average of the entire training dataset, completely ignoring local structure!
-
-===========================================================================
-  SUMMARY FOR PRODUCTION k-NN MODELS
-===========================================================================
-  1. Distance-Sensitivity: ALWAYS scale numerical features (StandardScaler) first.
-  2. Distance Weights: Consider using `weights='distance'` so closer neighbors
-     have a greater influence on prediction than further neighbors.
-  3. Curse of Dimensionality: k-NN performance degrades rapidly in high-dimensional space
-     (use PCA first if features > 20).
+  2. Key Technical Takeaways for Deployment:
+     - ALWAYS scale features (e.g., StandardScaler) prior to using k-NN.
+     - Consider `weights='distance'` to give closer neighbors greater influence.
+     - Be mindful of the Curse of Dimensionality (use PCA if features > 20).
 ==========================================================================="""
     

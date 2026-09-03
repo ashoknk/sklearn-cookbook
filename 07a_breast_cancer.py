@@ -26,12 +26,19 @@ print(f"Features Shape (Rows, Columns): {X.shape}")
 print(f"Target Shape: {y.shape}")
 print("\n" + "="*50 + "\n")
 
+# Set overall screen/terminal width in characters
+pd.set_option("display.width", 100)
+
+# Set maximum width of individual columns
+pd.set_option("display.max_colwidth", 8)
+# pd.set_option("display.max_columns", None)
+
 # 4. View the first few rows of features
 print("First 5 rows of the dataset:")
-print(X.head())
+print(X.head(10))
 
 # 5. Check what you are predicting (Target Classes)
 print("\n" + "="*50 + "\n")
 print("Target classes (what we are predicting):")
 print(cancer_data.target_names) 
-# Note: 0 = Malignant (cancerous), 1 = Benign (non-cancerous)
+# NOTE: 0 = Malignant (cancerous), 1 = Benign (non-cancerous)

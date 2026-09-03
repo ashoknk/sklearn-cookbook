@@ -9,6 +9,23 @@ This script demonstrates:
 3. The geometric failure of centroid-based KMeans on arbitrary non-spherical shapes.
 4. The power of DBSCAN: Density Reachability, Core Points, and Native Noise Filtering.
 5. Tuning spatial density parameters: `eps` (Epsilon Radius) and `min_samples`.
+
+- K-Means: Grouping by proximity to center points.
+- DBSCAN: Grouping by connectivity and density.
+
+- Shapes: K-Means only finds round/spherical blobs. DBSCAN can trace 
+  any shape, like crescents, rings, or complex curves.
+- Cluster Count (K): K-Means requires you to specify the number of 
+  clusters upfront. DBSCAN figures out the number of clusters automatically.
+- Outliers & Noise: K-Means forces every single point into a group. 
+  DBSCAN spots isolated noise points and labels them as outliers (-1).
+
+When to Use Which:
+- Use K-Means if your data has simple, neat groups and you already 
+  know how many clusters you expect.
+- Use DBSCAN if your data has irregular shapes, uneven density, 
+  or lots of random background noise.
+
 ===============================================================================
 """
 
@@ -29,20 +46,22 @@ def print_section(title: str):
 def main():
     print_section("1. Generating Synthetic Non-Spherical Moons + Ambient Noise")
 
-    # -------------------------------------------------------------------------
-    # DATASET MECHANICS:
-    # 1. make_moons generates two interlocking, crescent-shaped geometric paths.
-    # 2. We inject random uniform background noise across the spatial box [-2.5, 2.5].
-    # 3. This tests whether a clustering algorithm can follow arbitrary shapes
-    #    while ignoring unclustered background noise.
-    # -------------------------------------------------------------------------
+    """
+    Dataset Setup:
+    ------------------------------------------------------------------
+    - Generates 500 points shaped like two interlocking crescent moons 
+      plus 50 random background noise points.
+    - Scales all data so distance-based models like DBSCAN work properly.
+    - Tests if a clustering algorithm can trace curved shapes while 
+      ignoring random scatter.
+    """
     np.random.seed(42)
     X_moons, _ = make_moons(n_samples=500, noise=0.08, random_state=42)
 
-    # Generate 50 ambient noise outliers uniformly scattered across feature space
+    # Generate 50 ambient noise outliers uniformly scattered across feature space. Draw samples from a uniform distribution.
     X_noise = np.random.uniform(low=-1.5, high=2.5, size=(50, 2))
 
-    # Combine crescent data with ambient background noise
+    # Combine crescent data with ambient background noise. Stack arrays in sequence vertically (row wise).
     X_raw = np.vstack([X_moons, X_noise])
 
     # FEATURE SCALING IS CRITICAL FOR DBSCAN:
@@ -53,18 +72,23 @@ def main():
 
     print(f"Total Dataset Points : {X_scaled.shape[0]} (500 Crescent Points + 50 Ambient Noise Points)")
     print("Feature Normalization: Applied StandardScaler (Mean = 0, Std = 1)")
+    
 
     # =========================================================================
     # STEP 2: Centroid Failure — KMeans on Non-Spherical Geometry
     # =========================================================================
     print_section("2. Model 1: Centroid-Based KMeans (K=2)")
 
-    # WHY KMEANS FAILS ON NON-SPHERICAL GEOMETRY:
-    # 1. Spherical Voronoi Assumption: KMeans assumes clusters are convex, spherical blobs
-    #    centered around mean points (centroids).
-    # 2. Non-Convex Failure: It draws straight linear decision boundaries between centroids,
-    #    slicing cleanly through the crescent moons rather than following their curves!
-    # 3. Forced Assignment: KMeans MUST assign every single point to a cluster, even extreme noise.
+    """
+    Why KMeans Fails on Curved Data:
+    ------------------------------------------------------------------
+    - Expects Round Groups: KMeans assumes clusters are simple circle 
+      or sphere-shaped blobs.
+    - Cuts Through Shapes: It draws straight lines between center points, 
+      slicing straight through curved moons instead of following them.
+    - No Noise Filter: It forces every single point into a cluster, 
+      even extreme outliers.
+    """
 
     kmeans = KMeans(n_clusters=2, init="k-means++", n_init=10, random_state=42)
     kmeans_labels = kmeans.fit_predict(X_scaled)
@@ -79,26 +103,24 @@ def main():
     # Calculate silhouette score for KMeans
     sil_kmeans = silhouette_score(X_scaled, kmeans_labels)
     print(f"  KMeans Silhouette Score    : {sil_kmeans:.4f}")
+    
 
     # =========================================================================
     # STEP 3: Density-Based DBSCAN (Density Reachability & Noise Filtering)
     # =========================================================================
     print_section("3. Model 2: Density-Based DBSCAN (eps=0.20, min_samples=5)")
 
-    # MATHEMATICAL & CONCEPTUAL MECHANICS OF DBSCAN:
-    # (Density-Based Spatial Clustering of Applications with Noise)
-    #
-    # 1. Point Classifications (Based on Epsilon Neighborhood ε):
-    #    - Core Point: Has at least `min_samples` data points within its `eps` radius.
-    #    - Border Point: Has fewer than `min_samples` within `eps`, but lies within the `eps`
-    #      neighborhood of a Core Point.
-    #    - Noise Point (Outlier): Is neither a Core Point nor a Border Point. Natively labeled as -1!
-    #
-    # 2. Density Reachability & Connectivity:
-    #    - Direct Density-Reachable: Point p is directly reachable from Core Point q if p is in N_eps(q).
-    #    - Density-Connected: Points p and q are connected if there is a chain of intermediate Core Points
-    #      linking them together.
-    #    - Clusters grow organically along continuous high-density paths of ANY arbitrary geometric shape!
+    """
+    How DBSCAN Works:
+    ------------------------------------------------------------------
+    - Core Points: Dense spots that have at least `min_samples` neighbors 
+      within a search distance (`eps`).
+    - Border Points: Edge spots near a Core Point that do not have 
+      enough neighbors on their own.
+    - Noise Points: Isolated points far from any dense group (marked as -1).
+    - Curved Groups: Clusters grow by connecting nearby dense spots, 
+      allowing DBSCAN to follow shapes like crescents.
+    """
 
     dbscan = DBSCAN(eps=0.20, min_samples=5, metric="euclidean")
     dbscan_labels = dbscan.fit_predict(X_scaled)
@@ -115,16 +137,23 @@ def main():
     non_noise_mask = dbscan_labels != -1
     sil_dbscan = silhouette_score(X_scaled[non_noise_mask], dbscan_labels[non_noise_mask])
     print(f"  DBSCAN Silhouette (No Noise): {sil_dbscan:.4f}")
+    
 
     # =========================================================================
     # STEP 4: Parameter Sensitivity Analysis (`eps` and `min_samples`)
     # =========================================================================
     print_section("4. Impact of Parameter Tuning (eps & min_samples)")
 
-    # Tuning parameters:
-    # - `eps` TOO SMALL -> Density chains break; valid clusters split into tiny fragments or noise.
-    # - `eps` TOO LARGE -> Disparate clusters merge together into one giant blob.
-    # - `min_samples` TOO LARGE -> Only extremely dense cores survive; valid border points dropped.
+    """
+    Tuning DBSCAN Parameters:
+    ------------------------------------------------------------------
+    - Search Distance (`eps`) Too Small: Breaks connected groups into 
+      tiny fragments or labels them as noise.
+    - Search Distance (`eps`) Too Large: Merges separate groups into 
+      one giant cluster.
+    - Group Size (`min_samples`) Too Large: Only the densest spots 
+      survive, dropping valid edge points.
+    """
 
     param_experiments = [
         {"eps": 0.08, "min_samples": 5, "desc": "Eps Too Small (Over-fragmented)"},
@@ -153,6 +182,14 @@ def main():
 
     exp_df = pd.DataFrame(results_list)
     print(exp_df.to_string(index=False))
+
+    """eps = 0.20 is the best choice.Breakdown of Results by EPS Value
+        eps = 0.08 (Too Small): Finds 34 clusters and flags 244 points as noise. The search radius is far too narrow, 
+          shattering the continuous crescent shapes into dozens of tiny pieces and mistaking almost half the dataset for background noise.
+        eps = 0.20 (Best Fit): Finds 2 clusters and flags 46 points as noise. The search radius is just right—it seamlessly traces 
+          the 2 crescent moons while successfully identifying almost all 50 injected noise points.
+        eps = 0.60 (Too Large): Finds 2 clusters and flags 19 points as noise. The search radius is too wide, causing the algorithm 
+          to reach out and swallow background noise into the main clusters instead of filtering it out."""
 
     # =========================================================================
     # STEP 5: Side-by-Side Model Comparison

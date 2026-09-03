@@ -2,6 +2,22 @@
 ===============================================================================
 Non-Linear Flowchart Logic: Decision Trees & Information Gain Mechanics
 ===============================================================================
+
+A Decision Tree is a machine learning algorithm that makes predictions by asking 
+a series of simple yes-or-no questions about the data, structured like an 
+upside-down flowchart
+
+It classifies data by starting at the top (the root node) and asking a question 
+about a feature. Depending on the answer, the data moves down the left 
+or right branch to another question. This step-by-step filtering continues 
+until the data reaches a final decision point at the bottom (a leaf node), 
+which gives the final predicted class
+
+In the Wine dataset, the algorithm evaluates features like proline, flavanoids, 
+and color intensity at each node to find the optimal split threshold that 
+best separates the wine types (e.g., proline <= 755.00) until the wine sample 
+lands in a pure leaf node assigned to its correct wine cultivar.  
+
 This script demonstrates:
 1. Training a DecisionTreeClassifier on the Wine dataset.
 2. Generating a text-based ASCII visualization of the tree's internal branching logic using `export_text`.
@@ -41,6 +57,7 @@ def main():
     print(f"Dataset Features : {X.shape[1]} features")
     print(f"Train/Test Split : {X_train.shape[0]} train / {X_test.shape[0]} test samples")
     print(f"Target Classes   : {wine.target_names.tolist()}")
+    
 
     # =========================================================================
     # STEP 2: The Overfitting Problem: Unconstrained Decision Tree
@@ -62,7 +79,15 @@ def main():
     # 3. Why Fully Grown Trees Overfit:
     #    - If unconstrained (`max_depth=None`), the tree keeps splitting until EVERY leaf node is 100% pure (Gini=0).
     #    - It memorizes individual outlier data points, creating a massive, complex tree with high variance.
+    #    - Primary RiskHigh Overfitting (memorization). Use Case:Learning baseline performance
+    
+    # criterion="gini" tells the decision tree how to evaluate and choose the best questions to ask at each step.
+    # The main alternative to criterion="gini" is criterion="entropy". 
+    # Both attempt to measure group messiness and usually produce very similar trees. 
+    # However, gini is the default because it requires less computational (typically 2-3x faster) effort.  
+    # (simple arithmetic vs. logarithmic calculations used in entropy), making tree training much faster on larger datasets.
 
+    #No args. Overfitting Risk. Tree grows until leaves are 100% pure
     unconstrained_tree = DecisionTreeClassifier(criterion="gini", random_state=42)
     unconstrained_tree.fit(X_train, y_train)
 
@@ -73,6 +98,7 @@ def main():
     print(f"  Total Leaf Nodes Generated       : {unconstrained_tree.get_n_leaves()}")
     print(f"  Training Accuracy                : {train_acc_full * 100:.2f}%  (Memorized!)")
     print(f"  Testing Accuracy                 : {test_acc_full * 100:.2f}%")
+    
 
     # =========================================================================
     # STEP 3: Pruning & Halting Growth (Regularized Decision Tree)
@@ -81,10 +107,13 @@ def main():
 
     # CONCEPTUAL MECHANICS OF PRE-PRUNING (REGULARIZATION):
     # To prevent trees from overfitting noise, we restrict tree growth using hyperparameters:
-    # - `max_depth`: Limits maximum vertical distance from root to leaf node.
+    # - `max_depth`: Limits maximum vertical distance ( how many levels deep) from root to leaf node.
     # - `min_samples_split`: Minimum number of samples required at an internal node to perform a split.
     # - `min_samples_leaf`: Minimum number of samples required to exist at a leaf node.
-
+    # - Primary Risk : Underfitting (if pruned too harshly). Use Case: Production / real-world deployment 
+    
+    max_depth=3
+    min_samples_leaf=2
     pruned_tree = DecisionTreeClassifier(
         criterion="gini",
         max_depth=3,
@@ -97,8 +126,8 @@ def main():
     train_acc_pruned = accuracy_score(y_train, pruned_tree.predict(X_train))
     test_acc_pruned = accuracy_score(y_test, pruned_tree.predict(X_test))
 
-    print(f"  Pruned Tree Depth                : {pruned_tree.get_depth()}")
-    print(f"  Total Leaf Nodes Generated       : {pruned_tree.get_n_leaves()}")
+    print(f"  Pruned Tree Depth                : {pruned_tree.get_depth()} max {max_depth}")
+    print(f"  Total Leaf Nodes Generated       : {pruned_tree.get_n_leaves()} min_samples_split {min_samples_leaf}")
     print(f"  Training Accuracy                : {train_acc_pruned * 100:.2f}%")
     print(f"  Testing Accuracy                 : {test_acc_pruned * 100:.2f}%  (Improved Generalization!)")
 
@@ -121,6 +150,7 @@ def main():
 
     # Tree feature importances are computed as the total normalized reduction of Gini Impurity
     # brought by that feature across all nodes where it was used to split data.
+    # Most important feature --->Moderately important ---> Minor feature
     importances = pd.DataFrame(
         {"Feature": X.columns, "Importance": pruned_tree.feature_importances_}
     ).sort_values(by="Importance", ascending=False)

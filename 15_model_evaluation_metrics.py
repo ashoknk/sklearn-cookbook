@@ -63,6 +63,7 @@ def main():
     print(f"Total Test Samples: {len(y_test)}")
     print(f"  Class 0 (Majority / Negative): {(y_test == 0).sum()} samples (90%)")
     print(f"  Class 1 (Minority / Positive): {(y_test == 1).sum()} samples (10%)")
+    
 
     # =========================================================================
     # STEP 2: The Accuracy Paradox
@@ -74,16 +75,40 @@ def main():
     model.fit(X_train_scaled, y_train)
 
     y_pred = model.predict(X_test_scaled)
+    # The [:, 1] is used because predict_proba() returns a 2D array with probabilities for all classes, but we only need the probability for the positive class (Class 1).
     y_proba = model.predict_proba(X_test_scaled)[:, 1]
+
+    """
+      ===============================================================================
+      UNDERSTANDING y_test, y_pred, AND y_proba to understand ROC-AUC
+      ===============================================================================
+      1. y_test (The Ground Truth):
+        - The actual true answers from your dataset.
+        - Example: [0, 0, 1] (Healthy, Healthy, Sick)
+
+      2. y_proba (The Confidence Score):
+        - The model's raw estimated probability that a sample belongs to Class 1.
+        - Outputs numbers continuously between 0.0 and 1.0.
+        - Example: [0.10, 0.40, 0.85] (10% chance, 40% chance, 85% chance)
+
+      3. y_pred (The Final Decision):
+        - The hard binary prediction (0 or 1).
+        - By default, if y_proba >= 0.50, y_pred becomes 1.
+        - Example: [0, 0, 1]
+
+      Summary:
+      `y_proba` is the raw score before making a hard cutoff, while `y_pred` is the
+      final yes/no decision."""
 
     # ACCURACY PARADOX CONCEPT:
     # A "dummy" model predicting Class 0 for every row gets 90% accuracy automatically!
     # Therefore, accuracy is completely misleading for imbalanced datasets.
-    raw_acc = (y_pred == y_test).mean()
-    dummy_acc = (y_test == 0).mean()
+    raw_acc = (y_pred == y_test).mean() # Calculates the proportion of correct predictions made by the model
+    dummy_acc = (y_test == 0).mean() # Accuracy score achieved if a model simply predicted Class 0 for every single data point without learning any patterns
 
     print(f"  Model Raw Accuracy Score : {raw_acc * 100:.2f}%")
     print(f"  Dummy Model Accuracy     : {dummy_acc * 100:.2f}%  (Always predicts Class 0)")
+    
 
     # =========================================================================
     # STEP 3: Confusion Matrix Breakdown
@@ -95,11 +120,15 @@ def main():
     # - False Positives (FP): Incorrectly flagged Class 0 as Class 1 (Type I Error / False Alarm)
     # - False Negatives (FN): Missed Class 1 cases (Type II Error / Undetected Hazard!)
     # - True Positives  (TP): Correctly identified Class 1 (Fraud Detected / Medical Positive)
-
+    
+    # confusion_matrix - Compute confusion matrix to evaluate the accuracy of a classification.
+    # https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html
     cm = confusion_matrix(y_test, y_pred)
     tn, fp, fn, tp = cm.ravel()
 
     # Format confusion matrix for CLI printing using ConfusionMatrixDisplay
+    # ConfusionMatrixDisplay
+    # https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ConfusionMatrixDisplay.html
     cmd = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=["Class 0", "Class 1"])
 
     print("Confusion Matrix Array [ [TN, FP], [FN, TP] ]:")
@@ -108,6 +137,7 @@ def main():
     print(f"  False Positives (FP) : {fp:3d}  (False Alarm / Type I Error)")
     print(f"  False Negatives (FN) : {fn:3d}  (Missed Hazard / Type II Error)")
     print(f"  True Positives  (TP) : {tp:3d}  (Correctly caught minority)")
+    
 
     # =========================================================================
     # STEP 4: Precision, Recall, F1-Score, and ROC-AUC
@@ -127,12 +157,32 @@ def main():
     # 3. F1-SCORE = 2 * (Precision * Recall) / (Precision + Recall)
     #    - Harmonic mean of Precision and Recall.
     #    - Penalizes extreme trade-offs (e.g., 99% Recall with 5% Precision yields a low F1).
+    # A high F1 score is better.
+    #   A higher score indicates that your model strikes a strong balance between finding all relevant instances 
+    #   and avoiding false alarms
     #
     # 4. ROC-AUC (Receiver Operating Characteristic - Area Under Curve)
     #    - Evaluates model capability across ALL possible probability thresholds (0.0 to 1.0).
     #    - Measures the probability that the model ranks a randomly chosen positive sample
     #      higher than a randomly chosen negative sample.
-    #    - Scale: 0.5 = Random guessing, 1.0 = Perfect ranking discrimination.
+    #     - Scale: 0.5 = Random guessing, 1.0 = Perfect ranking discrimination.
+    # Instead of evaluating a single hard cutoff (like 50%), ROC-AUC checks how well
+    # the model ranks probabilities across EVERY possible cutoff from 0.0 to 1.0.
+    
+    # Higher ROC-AUC means better separation (ranking accuracy), not higher values.
+    # The model successfully assigns higher probabilities to true Class 1 items than it does to Class 0 items. 
+    # It clearly distinguishes between the two groups.  
+
+    # Intuitive Calculation Rule:
+    # If you randomly pick one actual positive patient (Class 1) and one actual
+    # negative patient (Class 0), ROC-AUC calculates the percentage of time your
+    # model assigns a higher `y_proba` to the positive patient.
+
+    #     Example:
+    # - Pick 1 cancer patient, 1 healthy patient
+    # - Cancer patient gets 85% probability
+    # - Healthy patient gets 20% probability
+    # - Model ranked correctly!
 
     precision = precision_score(y_test, y_pred)
     recall = recall_score(y_test, y_pred)

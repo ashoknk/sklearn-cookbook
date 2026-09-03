@@ -1,7 +1,20 @@
 """
 ===============================================================================
-Model Agnostic Feature Importance: Native MDI vs. Permutation Importance
+Model Agnostic Feature Importance: Native MDI vs. Permutation Importance (RandomForestRegressor)
 ===============================================================================
+
+RandomForestRegressor - A random forest is a meta estimator that fits a number of decision tree regressors on 
+various sub-samples of the dataset and uses averaging to improve the predictive accuracy and control over-fitting
+A tool used to predict a specific number, like a house price, a temperature, or a stock value.
+
+permutation_importance - Permutation feature importance is a machine leåarning inspection technique that measures a feature's contribution by observing 
+how much model performance drops when that feature's values are randomly shuffled
+
+High-cardinality numerical means a numeric column with a very large number of distinct or unique values.
+e.g., exact timestamps, latitude coordinates, or random floats like 12.4819).
+In decision trees, high cardinality creates thousands of potential split points, 
+which can trick default feature importance methods into overrating random noise
+
 This script demonstrates:
 1. Loading the California Housing dataset and injecting an artificial, high-cardinality
    random noise feature that has ZERO true predictive value.
@@ -9,7 +22,7 @@ This script demonstrates:
 3. Exposing the Cardinality Bias of native MDI (`model.feature_importances_`).
 4. Computing model-agnostic `permutation_importance` on the unseen test set to recover
    the true rank ordering of feature impact.
-5. In-depth code comments explaining tree split mechanics and why permutation testing
+5. Explain tree split mechanics and why permutation testing
    is the enterprise standard for feature explanations.
 ===============================================================================
 """
@@ -51,14 +64,16 @@ def main():
     )
 
     print(f"Total Dataset Shape : {X.shape[0]} rows, {X.shape[1]} features")
+    print(f"random_high_cardinality : {X["random_high_cardinality"][:10]}")
     print(f"Injected Feature    : 'random_high_cardinality' ({len(X)} unique continuous values)")
     print(f"Train / Test Split  : {X_train.shape[0]} train / {X_test.shape[0]} test samples")
+    
 
     # =========================================================================
     # STEP 2: Training RandomForestRegressor
     # =========================================================================
     print_section("2. Training RandomForestRegressor")
-
+    # https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestRegressor.html
     rf = RandomForestRegressor(
         n_estimators=100,
         max_depth=12,
@@ -67,34 +82,38 @@ def main():
     )
     rf.fit(X_train, y_train)
 
+    # .score() for a regressor like RandomForestRegressor, LinearRegression returns the R^2 score.
     train_r2 = rf.score(X_train, y_train)
     test_r2 = rf.score(X_test, y_test)
 
     print(f"  Random Forest Train R² Score : {train_r2:.4f}")
     print(f"  Random Forest Test R² Score  : {test_r2:.4f}")
+    
 
     # =========================================================================
     # STEP 3: Native MDI Importance (Exposing Cardinality Bias)
     # =========================================================================
     print_section("3. Evaluating Native Tree Importance (MDI / feature_importances_)")
 
-    # MATHEMATICAL & CONCEPTUAL MECHANICS OF MDI CARDINALITY BIAS:
-    #
-    # 1. How MDI (Mean Decrease in Impurity) Works:
-    #    - MDI sums the variance/Gini reductions brought by a feature across all split nodes
-    #      in all trees, weighted by the number of samples reaching each node.
-    #
-    # 2. Why MDI is Flawed and Biased Toward High-Cardinality Features:
-    #    - Continuous or high-cardinality features have thousands of unique split points (X_j <= t).
-    #    - Purely by random chance, high-cardinality features offer trees many opportunities
-    #      to split training noise cleanly, yielding artificial impurity reductions!
-    #    - Result: MDI severely OVER-INFLATES the importance of high-cardinality noise features
-    #      and misleads data scientists into believing useless random columns drive predictions!
-    #    - Furthermore, MDI is computed on TRAINING data, making it prone to memorized overfitting.
+    """
+    STEP 3: Default Tree Feature Importance (MDI) and Its Main Flaw
+
+    1. How Default Feature Importance Works:
+    - Measures how much each feature helps clean up or organize the data every time it is used to make a split across all trees.
+
+    2. Why Default Feature Importance can be Misleading:
+    - Features with many unique values (like IDs or precise measurements) give the model countless chances to find lucky splits by pure random chance.
+    - The model misinterprets this random noise as genuine patterns, artificially boosting the feature's importance score.
+    - Because this check runs on the training data, it rewards features that the model simply memorized, 
+      giving a false sense of what actually drives predictions.
+
+      feature_importances_ - ndarray of shape. The impurity-based feature importances.
+    """
 
     native_importances = pd.DataFrame(
         {
             "Feature": X.columns,
+            # Native MDI importance calculation using rf.feature_importances_
             "Native MDI Importance": rf.feature_importances_,
         }
     ).sort_values(by="Native MDI Importance", ascending=False)
@@ -107,28 +126,34 @@ def main():
         native_importances["Feature"].tolist().index("random_high_cardinality") + 1
     )
     print(f"\n⚠️ CARDINALITY BIAS ALERT: 'random_high_cardinality' noise ranked #{noise_mdi_rank} out of {X.shape[1]} features!")
+    
 
     # =========================================================================
     # STEP 4: Robust Permutation Importance (The Model-Agnostic Solution)
     # =========================================================================
     print_section("4. Evaluating Model-Agnostic Permutation Importance (Test Data)")
 
-    # MATHEMATICAL & CONCEPTUAL MECHANICS OF PERMUTATION IMPORTANCE:
-    #
-    # 1. How Permutation Importance Works:
-    #    a. Measure baseline model evaluation metric (e.g., R² or MSE) on the UNSEEN TEST set: Baseline_Score.
-    #    b. For each feature j in the test dataset:
-    #       - Randomly SHUFFLE (permute) the values of column j while keeping all other columns intact.
-    #       - This breaks the true mathematical association between feature j and target y.
-    #       - Pass the modified test matrix through the pre-trained model and re-evaluate the metric: Permuted_Score_j.
-    #       - Compute Importance = Baseline_Score - Permuted_Score_j.
-    #
-    # 2. Why Permutation Importance Solves Cardinality Bias:
-    #    - Evaluated strictly on HELD-OUT TEST DATA (prevents memorization / overfit bias).
-    #    - If a feature is pure uninformative noise, shuffling its values won't degrade the test set
-    #      score at all (Importance ≈ 0.0 or slightly negative!).
-    #    - Model-Agnostic: Works identically on SVMs, Neural Networks, Linear Models, and Ensembles!
+    """
+    HOW PERMUTATION IMPORTANCE WORKS AND WHY IT IS BETTER:
 
+    1. How it Works Step-by-Step:
+    a. First, measure how well the trained model performs on unseen test data to get a baseline score.
+    b. For each feature in your dataset:
+        - Randomly shuffle only that feature's column, keeping every other column unchanged.
+        - This breaks the connection between that feature and the actual targets.
+        - Run predictions on the shuffled data and measure the new performance score.
+        - Calculate importance by subtracting the new score from the original baseline score.
+
+    2. Why it Solves False Importance and Bias:
+    - Evaluated on Unseen Test Data: 
+        Because it uses test data rather than training data, it prevents the model from rewarding features it simply memorized.
+    - Ignores Random Noise: 
+        If a feature is useless, shuffling it won't hurt the test score at all, resulting in an importance score near zero.
+    - Works on Any Model: 
+        You can use this exact same approach for any machine learning algorithm, from Neural Networks to Linear Regression.
+    """
+    # Permutation importance using permutation_importance()
+    # If I destroy this column by shuffling it, how much does my test accuracy drop?" If accuracy doesn't drop, the feature doesn't matter—no matter what native importance claims
     perm_result = permutation_importance(
         rf,
         X_test,
@@ -154,10 +179,13 @@ def main():
         perm_importances["Feature"].tolist().index("random_high_cardinality") + 1
     )
     print(f"\n✅ PERMUTATION DIAGNOSTIC CORRECTION: 'random_high_cardinality' correctly dropped to rank #{noise_perm_rank} (Score ≈ 0.0)!")
-
+    
     # =========================================================================
     # STEP 5: Side-by-Side Method Comparison
     # =========================================================================
+    # The comparison shows why permutation importance is more reliable - 
+    # it evaluates on unseen test data and correctly identifies that shuffling the noise feature doesn't hurt model performance, 
+    # proving it has no true predictive value
     print_section("5. Side-by-Side Comparison Summary")
 
     comparison_df = pd.merge(

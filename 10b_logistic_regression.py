@@ -8,7 +8,6 @@ This script demonstrates:
 3. Understanding how the Sigmoid function maps linear scores to probabilities.
 4. Deep explanation of Cross-Entropy Loss (Log Loss) and decision boundaries.
 
-
 Sigmoid Function:
 - Applied internally during model.fit(...) to map linear combinations to 
   probabilities between 0 and 1.
@@ -59,6 +58,7 @@ def main():
     print(f"Target Distribution: {dict(pd.Series(y).value_counts())}")
     print(f"  Class 0 (Malignant) : {(y == 0).sum()} samples")
     print(f"  Class 1 (Benign)    : {(y == 1).sum()} samples")
+    
 
     # =========================================================================
     # STEP 2: Train Logistic Regression Model
@@ -85,6 +85,7 @@ def main():
     print("\n[Model Training Complete]")
     print(f"Intercept (Bias term 'b') : {model.intercept_[0]:.4f}")
     print(f"Learned Weight Coefficients: {model.coef_.shape[1]} feature weights")
+    
 
     # =========================================================================
     # STEP 3: Hard Predictions (.predict()) vs Probabilities (.predict_proba())
@@ -120,6 +121,7 @@ def main():
 
     print("\n[Sample Output: First 8 Test Cases]")
     print(results_df.round(4).to_string(index=False))
+    
 
     # =========================================================================
     # STEP 4: Probability Loss Evaluation (Log Loss & ROC-AUC)

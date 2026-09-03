@@ -2,13 +2,38 @@
 ===============================================================================
 Production Anomaly Detection: Isolation Forest vs. Local Outlier Factor (LOF)
 ===============================================================================
+
+Isolation Forest vs. LOF:
+- Isolation Forest detects GLOBAL outliers by slicing data randomly (outliers isolate in very few cuts).
+- LOF detects LOCAL outliers by comparing a point's density to its neighbors (great for varied density).
+
+Example: Imagine 100 students in a crowded classroom, 1 student in an empty hallway, and a teacher alone at their desk.
+- Isolation Forest easily spots the hallway student far away from everyone.
+- LOF spots the teacher because their personal space is much less dense than the packed classroom nearby.
+
+Inputs & Outputs for both sklearn classes:
+- Input: Feature matrix X_full (e.g., coordinates or measurements).
+- Output (.fit_predict): Array of labels where -1 = Anomaly/Outlier and +1 = Normal Inlier.
+ 
 This script demonstrates:
 1. Generating a dense, clustered dataset (`make_blobs`) and manually injecting 
    extreme, distant coordinate outliers.
 2. The tree-partitioning mechanics of `IsolationForest` (Path Length Isolation).
-3. The density-ratio mechanics of `LocalOutlierFactor` (LOF) relative to $k$-NN neighborhoods.
+3. The density-ratio mechanics of `LocalOutlierFactor` (LOF) relative to k-NN neighborhoods.
 4. Identifying and printing detected anomaly index positions to the CLI console.
 5. In-depth comments explaining when to use global isolation vs. local density methods.
+
+
+Random Forest vs. Isolation Forest:
+
+1. Random Forest (Supervised):
+   - Builds trees to predict known labels or target values (classification/regression).
+   - Learns patterns from labeled training data to classify new points.
+
+2. Isolation Forest (Unsupervised):
+   - Builds trees with random splits to isolate unusual points without target labels.
+   - Measures path lengths: anomalies are isolated in very few splits because they sit far from normal clusters.
+
 ===============================================================================
 """
 
@@ -34,6 +59,26 @@ def main():
     # 2. Outliers: 5 extreme, distant coordinate points appended at specific indices.
     #    Target Injected Outlier Indices: [300, 301, 302, 303, 304]
     # -------------------------------------------------------------------------
+
+    """
+    Dataset Mechanics (make_blobs):
+    Generates artificial data points grouped into clusters to test 
+    machine learning models.
+
+    1. Dataset Setup:
+    - n_samples = 300: Creates a total of 300 data points on a 2D grid.
+    - Note: K-Means is unsupervised, so target labels are ignored!
+
+    2. Key Parameters Explained:
+    - centers = [[2.0, 2.0], [-2.0, -2.0]]: 
+        Sets 2 exact, fixed center points for the clusters on the grid 
+        (one group centered at x=2.0, y=2.0 and the other at x=-2.0, y=-2.0).
+
+    - cluster_std = 0.7: 
+        Controls the standard deviation (spread) of the points around 
+        their centers. A tighter value of 0.7 keeps the data points 
+        closely packed around their respective center points.
+    """ 
     np.random.seed(42)
     X_inliers, _ = make_blobs(
         n_samples=300,
@@ -52,6 +97,7 @@ def main():
     ])
 
     X_full = np.vstack([X_inliers, outliers_injected])
+    # Outlier Rows (300 to 304): The 5 extreme outlier coordinates are vertically stacked directly below the 300 inliers
     injected_indices = list(range(300, 305))
 
     contamination_rate = len(outliers_injected) / len(X_full)
@@ -59,26 +105,33 @@ def main():
     print(f"Total Dataset Samples : {len(X_full)} (300 Inliers + 5 Injected Outliers)")
     print(f"Contamination Rate    : {contamination_rate * 100:.2f}% ({len(outliers_injected)} / {len(X_full)})")
     print(f"Injected Outlier Rows : Indices {injected_indices}")
+    
 
     # =========================================================================
     # STEP 2: Isolation Forest (Random Tree Partitioning)
     # =========================================================================
     print_section("2. Model 1: IsolationForest (Tree Partitioning Mechanics)")
 
-    # MATHEMATICAL & CONCEPTUAL MECHANICS OF ISOLATION FOREST:
-    #
-    # 1. Random Subspace Partitioning:
-    #    - Isolation Forest builds an ensemble of Isolation Trees (iTrees).
-    #    - At each node, a feature is selected at random, and a split value is chosen
-    #      uniformly at random between the feature's min and max values.
-    #
-    # 2. Path Length Isolation Score:
-    #    - Inliers (dense regions) require MANY recursive splits to isolate into leaf nodes.
-    #    - Anomalies (few & far away) are isolated in SHORTER path lengths near the root!
-    #    - Anomaly Score s(x, n) = 2^( - E(h(x)) / c(n) )
-    #      * h(x): Average path length of sample x across all iTrees.
-    #      * c(n): Average path length of unsuccessful search in a Binary Search Tree.
-    #      * Score -> 1.0: Severe anomaly. Score < 0.5: Normal inlier.
+    """
+    Isolation Forest Mechanics & Code Setup:
+    ------------------------------------------------------------------
+    https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html
+    This algorithm spots anomalies by isolating individual points using random splits.
+
+    1. Random Decision Trees (`n_estimators=100`):
+    - Builds a forest of 100 decision trees that randomly split the data.
+    - Normal points (inliers) take MANY cuts to isolate.
+    - Outliers sit far away, taking only a FEW cuts to isolate.
+
+    2. Contamination & Output Labels:
+    - `contamination`: Tells the model the expected percentage of outliers 
+        (e.g., 5 outliers / 305 total points ≈ 1.64%).
+    - `fit_predict()` Labels: Returns `-1` for anomalies and `+1` for normal points.
+
+    3. Decision Scores (`decision_function`):
+    - Scores measure how anomalous a point is relative to the forest.
+    - More negative scores indicate a higher risk of being an outlier.
+    """
 
     iso_forest = IsolationForest(
         contamination=contamination_rate,
@@ -87,38 +140,91 @@ def main():
         n_jobs=-1,
     )
 
-    # Predictions: -1 indicates anomaly/outlier, +1 indicates inlier
+    
+    """
+    Predictions: -1 indicates anomaly/outlier, +1 indicates inlier
+    1. The `decision_function()` method calculates an anomaly score for each sample based on how easily it was isolated by the trees
+    2. Normal inlier points receive positive scores, while outliers receive negative scores
+    3. Lower and more negative values indicate that a point was isolated quickly, signifying a higher risk of being an anomaly
+    """
+
     iso_labels = iso_forest.fit_predict(X_full)
     iso_scores = iso_forest.decision_function(X_full)  # Lower/more negative = more anomalous
 
+    # np.where() is used to filter data, find indices, or conditionally replace elements in an array 
+    # The [0] index is needed because np.where() always returns a tuple of arrays
     iso_detected_indices = np.where(iso_labels == -1)[0].tolist()
+
+    """
+    set(injected_indices): 
+      Converts your list of known, injected outlier row numbers [300, 301, 302, 303, 304] into a set (a collection of unique items).  
+    set(iso_detected_indices): 
+      Converts the list of all row numbers that Isolation Forest flagged as anomalies (labeled -1) into a set.  
+    issubset(...): 
+      Asks a simple question: "Is every single item in the injected list present inside the detected list?"
+    """
 
     print(f"  IsolationForest Detected Anomaly Indices: {iso_detected_indices}")
     print(f"  Injected Outliers Successfully Flagged  : {set(injected_indices).issubset(set(iso_detected_indices))}")
 
     # Display decision scores for injected outliers vs a normal sample
+    # -0.2287 is a stronger anomaly score than -0.2275 because more negative means more extreme.
     print("\n  [Sample Isolation Decision Scores (More Negative = Higher Anomaly Risk)]")
     for idx in injected_indices:
         print(f"   - Outlier Index {idx}: Score = {iso_scores[idx]:.4f} | Label = {iso_labels[idx]}")
     print(f"   - Normal Inlier Index 0: Score = {iso_scores[0]:.4f} | Label = {iso_labels[0]}")
+    print(f"   - Normal Inlier Index 1: Score = {iso_scores[1]:.4f} | Label = {iso_labels[1]}")
+    
+
+    
+    """
+    Score Interpretation Guide:
+    ------------------------------------------------------------------
+    1. General Rule (Scikit-Learn Convention):
+    - For both Isolation Forest and LOF, MORE NEGATIVE = MORE ANOMALOUS.
+    - Positive or near-zero scores mean the point is normal, while negative 
+        scores indicate the point sits far away or in low-density space.
+
+    2. Isolation Forest Decision Score (`decision_function`):
+    - Measures how quickly a point gets isolated by random tree cuts.
+    - Normal points get positive scores (e.g., +0.1883), while outliers get 
+        negative scores (e.g., -0.2508 indicates a point trapped very quickly).
+
+    3. Local Outlier Factor (`negative_outlier_factor_`):
+    - Measures a point's local density compared to its 20 nearest neighbors.
+    - Normal points stay close to -1.0 (equal density to neighbors), while extreme 
+        outliers yield large negative numbers (e.g., -23.3478 means vastly lower density).
+    """
 
     # =========================================================================
     # STEP 3: Local Outlier Factor (LOF - Local Density Ratios)
     # =========================================================================
     print_section("3. Model 2: LocalOutlierFactor (LOF Neighborhood Density)")
 
-    # MATHEMATICAL & CONCEPTUAL MECHANICS OF LOCAL OUTLIER FACTOR (LOF):
-    #
-    # 1. Local Density vs Global Spread:
-    #    - Unlike Isolation Forest (which isolates points globally), LOF compares the density
-    #      of a sample to the density of its k-nearest neighbors.
-    #
-    # 2. Local Reachability Density (LRD) Ratio:
-    #    - Computes reachability distance: reach_dist_k(p, o) = max( k-distance(o), d(p, o) ).
-    #    - Local Reachability Density lrd(p): Inverse of average reachability distance from p to its k-neighbors.
-    #    - LOF_k(p) = Average( lrd(neighbors of p) / lrd(p) )
-    #      * LOF ≈ 1.0: Equal density to neighbors (Inlier).
-    #      * LOF >> 1.0: Much lower density than neighbors (Outlier!).
+    """
+    Local Outlier Factor (LOF) Mechanics & Code Setup:
+    ------------------------------------------------------------------
+    https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.LocalOutlierFactor.html
+    LOF spots anomalies by comparing the density around a point to the density 
+    around its nearest neighbors.
+
+    1. Neighbor Comparison (`n_neighbors=20`):
+    - For each point p, LOF checks its 20 closest neighbors.
+    - It calculates the Local Reachability Density (LRD) for point p and 
+        compares it to the LRD of its neighbors:
+
+        LOF(p) = Average( LRD(neighbors) / LRD(p) )
+
+    2. How to Interpret the LOF Score:
+    - LOF ≈ 1.0: Same density as neighbors -> Normal Point (Inlier).
+    - LOF >> 1.0: Much lower density than neighbors -> Anomaly (Outlier).
+
+    3. Model Setup & Output Values in Scikit-Learn:
+    - `contamination`: Sets the expected outlier percentage to threshold the results.
+    - `fit_predict()`: Outputs `-1` for detected anomalies and `+1` for normal points.
+    - `negative_outlier_factor_`: Scikit-learn flips the sign (multiplies LOF by -1) 
+        so that lower/more negative numbers indicate a higher risk of being an anomaly.
+    """
 
     lof = LocalOutlierFactor(
         n_neighbors=20,
@@ -140,6 +246,8 @@ def main():
     for idx in injected_indices:
         print(f"   - Outlier Index {idx}: LOF Score = {lof_scores[idx]:.4f} | Label = {lof_labels[idx]}")
     print(f"   - Normal Inlier Index 0: LOF Score = {lof_scores[0]:.4f} | Label = {lof_labels[0]}")
+    print(f"   - Normal Inlier Index 1: LOF Score = {lof_scores[1]:.4f} | Label = {lof_labels[1]}")
+    
 
     # =========================================================================
     # STEP 4: Comparative Anomaly Matrix
@@ -165,12 +273,13 @@ def main():
     print("\n" + "=" * 75)
     print("  SUMMARY: ISOLATION FOREST VS LOCAL OUTLIER FACTOR")
     print("=" * 75)
-    print("  1. Isolation Forest: Fast, scales to large/high-dimensional data ($O(N \\log N)$).")
+    print("  1. Isolation Forest: Fast, scales to large/high-dimensional data (O(N \\log N)).")
     print("     Isolates global anomalies by measuring random tree partition path lengths.")
     print("  2. Local Outlier Factor (LOF): Best for variable-density clusters.")
     print("     Measures local density relative to k-NN neighbors to detect subtle local anomalies.")
-    print("  3. Production Note: Use `IsolationForest` for streaming/out-of-sample prediction")
-    print("     (`fit()` then `.predict()`). Standard LOF is transductive and lacks `.predict()`.")
+    print("  3. Production Note: In this script, both models use `fit_predict()` to flag the current batch.")
+    print("     However, `IsolationForest` can also save its rules to run `.predict()` on new incoming data later,")
+    print("     while standard LOF only works on the exact dataset given during training.")    
     print("=" * 75)
 
 
@@ -227,7 +336,7 @@ Injected Outlier Rows : Indices [300, 301, 302, 303, 304]
 ===========================================================================
   SUMMARY: ISOLATION FOREST VS LOCAL OUTLIER FACTOR
 ===========================================================================
-  1. Isolation Forest: Fast, scales to large/high-dimensional data ($O(N \log N)$).
+  1. Isolation Forest: Fast, scales to large/high-dimensional data ($O(N \\log N)$).
      Isolates global anomalies by measuring random tree partition path lengths.
   2. Local Outlier Factor (LOF): Best for variable-density clusters.
      Measures local density relative to k-NN neighbors to detect subtle local anomalies.

@@ -105,6 +105,7 @@ def main():
     for step_name, step_obj in shorthand_pipeline.named_steps.items():
         print(f"   - Step '{step_name}': {step_obj.__class__.__name__}")
 
+
     # =========================================================================
     # STEP 3: Why Pipelines Natively Eliminate Data Leakage
     # =========================================================================
@@ -132,6 +133,7 @@ def main():
     print(f"5-Fold Cross-Validation Accuracy Scores: {cv_scores.round(4)}")
     print(f"Mean CV Accuracy: {cv_scores.mean() * 100:.2f}% (± {cv_scores.std() * 100:.2f}%)")
 
+
     # =========================================================================
     # STEP 4: Fitting the End-to-End Execution Graph
     # =========================================================================
@@ -151,8 +153,11 @@ def main():
 
     test_accuracy = accuracy_score(y_test, y_pred)
     print(f"\nHoldout Test Set Accuracy: {test_accuracy * 100:.2f}%\n")
+    
 
     print("[Full Classification Report]")
+    # https://scikit-learn.org/stable/modules/generated/sklearn.metrics.classification_report.html
+    # Build a text report showing the main classification metrics.
     print(
         classification_report(
             y_test, y_pred, target_names=cancer.target_names
@@ -210,13 +215,20 @@ Holdout Test Set Accuracy: 97.37%
 [Full Classification Report]
               precision    recall  f1-score   support
 
-   malignant       0.98      0.95      0.96        42
-      benign       0.97      0.99      0.98        72
+   malignant       0.98      0.95      0.96        42 
+      benign       0.97      0.99      0.98        72 
 
     accuracy                           0.97       114
    macro avg       0.97      0.97      0.97       114
 weighted avg       0.97      0.97      0.97       114
 
+
+precision ==> When the model predicts a specific class, how often is it right(%)? ex. 0.98 ===> 98.0% right
+recall  ==> Out of all actual true cases of a class, how many did the model catch?
+support ==> total count of actual samples for each class
+f1-score ==> The balance (harmonic mean) between Precision and Recall. It gives a single combined score that penalizes extreme imbalance between the two.
+macro avg  ==>  Treats both classes equally, ignoring class sizes
+weighted avg ==>  Gives more weight to larger classes
 ===========================================================================
   SUMMARY: WHY PIPELINES ARE THE PRODUCTION STANDARD
 ===========================================================================

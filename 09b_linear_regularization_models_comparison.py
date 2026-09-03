@@ -2,6 +2,17 @@
 ===============================================================================
 Scikit-Learn - Quickstart Comparison of Linear & Regularized Regression Models
 ===============================================================================
+How to diagnose overfitting by comparing Train RMSE vs. Test RMSE, alongside proper feature scaling.  
+Is the model  actually generalizing or memorizing data?
+
+A model that gets a low Train RMSE but a high Test RMSE is memorizing the data (overfitting). 
+Comparing both metrics tells you if your penalty (alpha) is actually doing its job.  
+
+Regularized models (Ridge, Lasso, ElasticNet) rely heavily on hyperparameter tuning (alpha) to prevent overfitting, 
+and built-in Cross-Validation (-CV) classes automate that optimization cleanly.  
+Standard LinearRegression can easily overfit or fail when features are noisy or correlated.
+Regularized models solve this by adding penalties, but manually guessing alpha values (0.1 or 1.0) is inefficient and risky
+
 This script provides a compact implementation comparing standard Linear 
 Regression with regularized variants (Ridge, Lasso, ElasticNet) and their 
 cross-validated auto-tuning counterparts (RidgeCV, LassoCV, ElasticNetCV).
@@ -40,11 +51,13 @@ X_train, X_test, y_train, y_test = train_test_split(
 )
 
 # Feature scaling (best practice when applying regularization penalties)
+# Regularization penalties (alpha) punish large weights. If features are on different scales, 
+# Regularization unfairly penalizes features with larger numerical ranges rather than useless ones.
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 
-# 3. Fit standard models
+# 3. Fit standard models (Manual alpha guessing)
 ols = LinearRegression().fit(X_train_scaled, y_train)
 ridge = Ridge(alpha=1.0).fit(X_train_scaled, y_train)
 lasso = Lasso(alpha=0.1).fit(X_train_scaled, y_train)
@@ -79,3 +92,42 @@ for name, model in models.items():
     print(f"{name:<38} | {train_rmse:<10.4f} | {test_rmse:<10.4f} | {r2:<8.4f}")
 
 print("=" * 60)
+
+
+"""R^2 (Relative Score) = The Test Grade:
+It measures how well your model captured the overall pattern on a scale from 0 to 1 (or 0% to 100%).Real-world example: 
+An R^2 score of 0.95 (95%) means your model successfully explains 95% of why house prices go up 
+or down based on features like square footage, bedrooms, and location.
+
+
+RMSE (Real-World Units) = The Ruler
+What it means: Root Mean Squared Error (RMSE) measures the actual size of your average mistake in the exact same units as 
+your target variable (dollars, degrees, pounds, or test points).
+"""
+
+"""
+===============================================================================
+MODEL PERFORMANCE METRICS BREAKDOWN & INTERPRETATION
+===============================================================================
+
+1. Linear Regression (OLS)
+   - Train RMSE: 0.9511 | Test RMSE: 1.1243 | Test R²: 0.9999
+   - Takeaway: Performs exceptionally well, explaining 99.99% of patterns. 
+     Because Train and Test RMSE are very close, there is no overfitting.
+
+2. Ridge (alpha=1.0)
+   - Train RMSE: 1.5092 | Test RMSE: 2.3851 | Test R²: 0.9997
+   - Takeaway: The L2 penalty slightly increased test error (1.12 -> 2.38). 
+     An alpha of 1.0 was too aggressive for this clean data, causing minor 
+     underfitting.
+
+3. ElasticNet (alpha=0.1, l1_ratio=0.5)
+   - Train RMSE: 4.6265 | Test RMSE: 7.4806 | Test R²: 0.9966
+   - Takeaway: Combining L1 and L2 penalties with alpha=0.1 was far too strong, 
+     causing test error to jump to 7.48. Auto-tuning (ElasticNetCV) 
+     prevents picking these overly harsh manual settings.
+
+SUMMARY TAKEAWAY:
+Comparing Train vs. Test RMSE reveals if a penalty is helpful or too strong. 
+If Test RMSE degrades significantly, your alpha parameter is set too high.
+"""

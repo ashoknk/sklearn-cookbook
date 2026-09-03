@@ -3,12 +3,23 @@
 ===============================================================================
 Hyperparameter Space Optimization: GridSearchCV vs. RandomizedSearchCV
 ===============================================================================
+
+GridSearchCV is  used to find the best configuration settings (hyperparameters) for a machine learning model. 
+It automates the process of tuning a model by testing every possible combination of settings from a list you provide, 
+evaluating their performance, and choosing the winner.
+
+RandomizedSearchCV is used to find the best hyperparameters for a model by randomly sampling 
+a fixed number of parameter combinations from a specified search space.
+
+Both are hyperparameter optimization (or tuning) tools, not standalone predictive machine learning models.
+They act as "wrappers" around other algorithms like SVC (Support Vector Classifier).
+
 This script demonstrates:
 1. Building a production pipeline with feature scaling and SVM classification.
 2. Exhaustive search space exploration using `GridSearchCV`.
 3. High-efficiency randomized space sampling using `RandomizedSearchCV`.
 4. Comparing execution times, total iterations, and parameter discovery quality.
-5. In-depth code comments explaining when to use Grid Search vs. Randomized Search.
+5. When to use Grid Search vs. Randomized Search.
 ===============================================================================
 """
 
@@ -42,7 +53,7 @@ def main():
     )
 
     # Wrap scaling and estimator into a single pipeline to prevent data leakage in CV
-    pipe = Pipeline(
+    pipeline = Pipeline(
         steps=[
             ("scaler", StandardScaler()),
             ("svm", SVC(random_state=42)),
@@ -51,6 +62,7 @@ def main():
 
     print(f"Dataset Shape : {X.shape[0]} samples, {X.shape[1]} features")
     print(f"Train/Test    : {X_train.shape[0]} train / {X_test.shape[0]} test samples")
+    
 
     # =========================================================================
     # STEP 2: Exhaustive Grid Search via GridSearchCV
@@ -71,8 +83,30 @@ def main():
         "svm__kernel": ["linear", "rbf"],
     }
 
+    """
+    ===============================================================================
+    SUPPORT VECTOR MACHINE (SVM) HYPERPARAMETERS
+    ===============================================================================
+    1. svm__C:
+        - Controls the penalty for misclassifications (regularization).
+        - Small values (e.g., 0.1) create a wider, smoother decision boundary 
+            (prevents overfitting).
+        - Large values force strict accuracy on training points.
+
+    2. svm__gamma:
+    - Controls the influence radius of individual training samples 
+        (specifically for 'rbf' kernels).
+    - Small values mean a single sample has a broad, far-reaching influence.
+      Less likely to overfit.More generalized model
+
+    3. svm__kernel:
+    - The mathematical function used to separate data classes.
+    - 'linear' creates straight decision boundary lines.
+    - 'rbf' creates curved, flexible boundaries.
+    """
+
     grid_search = GridSearchCV(
-        estimator=pipe,
+        estimator=pipeline,
         param_grid=grid_param_space,
         cv=5,
         scoring="accuracy",
@@ -86,11 +120,27 @@ def main():
     grid_time = end_grid - start_grid
     total_grid_fits = len(grid_search.cv_results_["params"]) * 5
 
-    print(f"  Total Combinations Evaluated : {len(grid_search.cv_results_['params'])}")
-    print(f"  Total Cross-Validation Fits  : {total_grid_fits}")
+    print(f"  Total Combinations Evaluated : {len(grid_search.cv_results_['params'])}") # total number of unique hyperparameter recipes tested.
+    print(f"  Total Cross-Validation Fits  : {total_grid_fits}") # actual number of models trained by the computer. [Total Combinations Evaluated] * [Number of CV Folds (5)]
     print(f"  Execution Time               : {grid_time:.4f} seconds")
-    print(f"  Best 5-Fold CV Accuracy      : {grid_search.best_score_ * 100:.2f}%")
+    print(f"  Best 5-Fold CV Accuracy      : {grid_search.best_score_ * 100:.2f}%") # validation score across all 5 folds using the 120 training samples.
     print(f"  Best Parameters Discovered   : {grid_search.best_params_}")
+    
+
+    """
+    Total Combinations Evaluated
+
+    GridSearch Example (32): 
+      You gave it 4 values for C, 4 for gamma, and 2 for kernel. 4 x 4 x 2 = 32 combinations.  
+    RandomizedSearch Example (16): 
+      Instead of testing all possible points, you explicitly asked it to randomly sample 16 combinations (n_iter=16).
+    This step only sets up what recipes will be built. It hasn't touched the train/test sets yet.
+
+
+    Total Cross-Validation Fits
+    GridSearchCV: $32 x 5 = 160$ fits.  
+    RandomizedSearchCV: $16 x 5 = 80$ fits.
+    """
 
     # =========================================================================
     # STEP 3: Randomized Search via RandomizedSearchCV
@@ -113,8 +163,9 @@ def main():
         "svm__kernel": ["linear", "rbf"],
     }
 
+
     random_search = RandomizedSearchCV(
-        estimator=pipe,
+        estimator=pipeline,
         param_distributions=random_param_space,
         n_iter=16,  # Fixed to sample exactly 16 parameter combinations
         cv=5,
@@ -136,6 +187,7 @@ def main():
     print(f"  Best 5-Fold CV Accuracy      : {random_search.best_score_ * 100:.2f}%")
     print(f"  Best Parameters Discovered   : {random_search.best_params_}")
 
+    
     # =========================================================================
     # STEP 4: Test Holdout Evaluation & Method Comparison
     # =========================================================================
@@ -143,6 +195,13 @@ def main():
 
     grid_test_acc = grid_search.score(X_test, y_test)
     rand_test_acc = random_search.score(X_test, y_test)
+
+    # Best CV Accuracy : Average performance during cross-validation training
+    # Data used: Only the training set (split into 5 folds) - How well did the model perform on data it was optimizing on
+
+    # Holdout Test Accuracy : Performance on completely unseen data
+    # Data used: The holdout test set (never seen during training) - The real-world performance test
+  
 
     summary_df = pd.DataFrame(
         {
@@ -174,6 +233,30 @@ if __name__ == "__main__":
 
     
 """
+
+
+===============================================================================
+KEY CONCLUSIONS FROM THE HYPERPARAMETER TUNING RESULTS
+===============================================================================
+
+1. RandomizedSearch is vastly more efficient:
+   - It sampled continuous values (e.g., C=0.216, gamma=0.0037) rather than
+     fixed discrete steps (C=0.1, 1, 10).
+   - This allowed it to hit a better parameter spot in roughly 5% of the time 
+     (0.0689s vs 1.4274s).
+
+2. GridSearch overfit the training split:
+   - Even though GridSearchCV got 97.50% CV accuracy, its parameter choice 
+     dropped to 93.33% on the test set.
+   - RandomizedSearchCV maintained a higher test score (96.67%).
+
+3. Recommended Workflow:
+   - Always start with RandomizedSearchCV over a broad search space to find 
+     promising regions quickly.
+   - Only run GridSearchCV if you need a narrow, localized search around 
+     those discovered values.
+
+     
 ===========================================================================
   1. LOADING IRIS DATASET & BUILDING PIPELINE
 ===========================================================================
@@ -214,4 +297,8 @@ RandomizedSearchCV (Sampled) Continuous Probability Distributions            80 
      promising hyperparameter values discovered by RandomizedSearchCV.
   3. Always place scaling/preprocessing steps inside a Pipeline to guarantee zero
      data leakage during cross-validation hyperparameter evaluation.
-==========================================================================="""
+===========================================================================
+
+
+
+"""

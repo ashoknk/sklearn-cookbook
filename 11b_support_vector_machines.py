@@ -61,7 +61,6 @@ def main():
     )
 
     # ALWAYS scale features when training SVMs!
-    # Distance metrics (Euclidean distance ||x_i - x_j||) dominate margin calculations.
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_test)
@@ -69,6 +68,7 @@ def main():
     print(f"Total Samples    : {X.shape[0]} (2D Cartesian Features [x1, x2])")
     print(f"Train/Test Split : {X_train.shape[0]} train / {X_test.shape[0]} test samples")
     print(f"Class Breakdown  : Class 0 (Outer Ring): {(y == 0).sum()} | Class 1 (Inner Ring): {(y == 1).sum()}")
+    
 
     # =========================================================================
     # STEP 2: Linear SVM Classifier (LinearSVC)
@@ -78,8 +78,14 @@ def main():
     # CONCEPTUAL MECHANICS OF LINEAR SVC:
     # - Attempts to construct a flat linear hyperplane: f(X) = W^T * X + b
     # - Maximizes the geometric margin distance between support vectors of opposing classes.
-    # - Because concentric rings require a spherical/curved boundary, a 2D line fails completely,
+    # - Because concentric rings require a spherical/curved boundary, a 2D line fails ,
     #   underfitting both classes badly (performing close to random guessing).
+    # max_iter=2000 (Maximum Iterations)
+    # The maximum number of passes the algorithm is allowed to take while adjusting its parameters to find the optimal decision boundary.
+
+    # Solve the mathematical optimization problem in Primal form or Dual form.
+    # Primal (dual=False): Solves focusing directly on features. Faster when you have more data rows than features (e.g., 10,000 samples, 10 features).
+    # Dual (dual=True): Solves focusing on sample relationships. Faster when you have far more features than data rows (e.g., text data with 50,000 words/features and 1,000 samples).
 
     linear_svm = LinearSVC(random_state=42, max_iter=2000, dual="auto")
     linear_svm.fit(X_train_scaled, y_train)
@@ -89,34 +95,51 @@ def main():
 
     print(f"  LinearSVC Training Accuracy : {linear_train_acc * 100:.2f}%")
     print(f"  LinearSVC Testing Accuracy  : {linear_test_acc * 100:.2f}%  <-- Linear Failure!")
+    
 
     # =========================================================================
     # STEP 3: Non-Linear RBF Kernel SVM (SVC(kernel='rbf'))
     # =========================================================================
     print_section("3. Model 2: Radial Basis Function Kernel SVM (SVC(kernel='rbf'))")
 
-    # MATHEMATICAL & CONCEPTUAL MECHANICS OF THE KERNEL TRICK:
-    #
-    # 1. Higher-Dimensional Mapping (Intuition):
-    #    - If data is not linearly separable in 2D, map it to a 3D space Z using a feature map Φ(X).
-    #    - Example: Map (x1, x2) -> (x1^2, x2^2, sqrt(2)*x1*x2).
-    #    - In 3D, the inner ring sinks/lifts away from the outer ring, allowing a flat 3D sheet
-    #      (plane) to slice between them cleanly!
-    #
-    # 2. The Kernel Trick (Computational Efficiency):
-    #    - Explicitly mapping millions of points into high (or infinite) dimensions is computationally
-    #      impossible due to the "Curse of Dimensionality".
-    #    - Mercer's Theorem: Kernel functions compute the DOT PRODUCT <Φ(x_i), Φ(x_j)> directly in
-    #      the original low-dimensional space WITHOUT ever calculating the high-dimensional coordinates!
-    #
-    # 3. Radial Basis Function (RBF / Gaussian Kernel) Formula:
-    #    K(x_i, x_j) = exp( -gamma * ||x_i - x_j||^2 )
-    #    - Measures similarity based on Euclidean distance between points x_i and x_j.
-    #    - Mathematically corresponds to an INFINITE-DIMENSIONAL Hilbert feature space via Taylor Expansion:
-    #      exp(z) = 1 + z + z^2/2! + z^3/3! + ...
-    #    - Parameters:
-    #      * C (Regularization): Controls trade-off between margin width and misclassification penalty.
-    #      * gamma (Influence Radius): Controls how far the influence of a single support vector reaches.
+    """
+    ===============================================================================
+    HOW THE KERNEL TRICK WORKS (SIMPLE CONCEPTUAL BREAKDOWN)
+    ===============================================================================
+
+    1. Jumping to 3D Space (The Visual Idea):
+      - Imagine two flat circles drawn on a piece of paper, one inside the other. 
+        You cannot draw a single straight line to split them apart.
+      - If you pop the inner circle upward into 3D space (like lifting a circus 
+        tent), you can now slide a flat sheet of paper straight between the two 
+        groups to separate them cleanly!
+
+    2. The Kernel Trick (The Clever Shortcut):
+      - Actually recalculating every single data point into higher dimensions 
+        takes massive amounts of computer memory and processing time.
+      - The "Kernel Trick" is a mathematical shortcut that calculates how 
+        similar points are WITHOUT ever needing to transform or move the 
+        data points into high dimensions first.
+
+    3. Radial Basis Function (RBF Kernel - Measuring Similarity):
+      - The RBF kernel measures how close two data points are to each other in 
+        original space.
+      - It treats points as landmark hills: points close to each other get high 
+        similarity scores, while far-away points drop to zero similarity.
+
+    Key Settings (Hyperparameters):
+      - C (Strictness Penalty): Controls how strictly the model avoids mistakes. 
+        High C tries to classify every point perfectly, while low C allows a 
+        few mistakes for a smoother overall boundary.
+        - Low C Value (e.g., 0.01) Allows more training errors to keep the boundary smooth, 
+        - High C Value (e.g., 1000) Heavily penalizes misclassifications, forcing a complex boundary to fit every point
+      
+      - gamma (Reach / Influence): Controls how far a single data point's 
+        influence spreads. High gamma focuses heavily on nearby points (tight 
+        boundaries), while low gamma spreads influence far out (smooth boundaries).
+        - Low gamma (e.g., 0.001)
+        - High gamma (e.g., 10)
+    """
 
     rbf_svm = SVC(kernel="rbf", C=1.0, gamma="scale", random_state=42)
     rbf_svm.fit(X_train_scaled, y_train)
@@ -129,7 +152,7 @@ def main():
     print(f"  Number of Support Vectors Selected: {len(rbf_svm.support_)} / {len(X_train)}")
     # len(rbf_svm.support_) tells  how complex the model's decision boundary is & how much memory it uses.
     # Out of len(X_train) total training samples, the model only needed len(rbf_svm.support_) edge points (support vectors) to define the entire decision boundary.
-  
+
 
     # =========================================================================
     # STEP 4: Comparative Summary Table
@@ -149,12 +172,12 @@ def main():
     print(comparison_df.to_string(index=False))
 
     print("\n" + "=" * 75)
-    print("  KEY TAKEAWAYS FOR PRODUCTION SVMs")
+    print("  KEY TAKErAWAYS FOR PRODUCTION SVMs")
     print("=" * 75)
-    print("  1. LinearSVC: Fast ($O(N)$), ideal for high-dimensional sparse text (TF-IDF).")
+    print("  1. LinearSVC: Fast ($O(N)$), ideal for high-dimensional sparse text .")
     print("  2. SVC(kernel='rbf'): Solves non-linear geometric tasks effortlessly via similarity scoring.")
     print("  3. Always scale features (StandardScaler) prior to fitting SVM models.")
-    print("  4. Tune 'C' (overfitting vs underfitting) and 'gamma' (kernel flexibility) using GridSearchCV.")
+    print("  4. Tune 'C' (overfitting vs underfitting) and 'gamma' (kernel flexibility) ")
     print("=" * 75)
 
 

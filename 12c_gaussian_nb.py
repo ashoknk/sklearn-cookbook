@@ -8,10 +8,35 @@ This script demonstrates classification on continuous numerical features:
 2. Model Training: Fitting a GaussianNB classifier on continuous physical metrics.
 3. Test Inference: Predicting categorical targets ('Male' vs. 'Female') for unseen 
    numerical measurements.
+
+Naive Bayes is a classification algorithm based on probability (Bayes' Theorem).
+It is called "naive" because it makes one simple, slightly unrealistic assumption:
+It assumes every piece of information (feature) is completely independent of 
+the others when predicting an outcome.
+
+GaussianNB (Gaussian Naive Bayes) expects continuous numerical features (like height, temperature, or stock prices), 
+whereas MultinomialNB expects discrete counts (like word frequencies).
+   
+   - WHAT IT EXPECTS:
+     Continuous, measured numerical data that follows a normal distribution 
+     (a standard bell-curve shape: most values cluster near the average, with 
+     few extreme values).
+   
+   - REAL-WORLD EXAMPLE:
+     Predicting whether a patient has diabetes based on continuous health 
+     metrics: Age (e.g., 42.5), Blood Pressure (e.g., 120.8), Glucose level, 
+     and BMI (e.g., 28.4).
+
+   - PROS:
+     + Excellent for continuous numeric measurements.
+     + Fast calculation without needing to bin continuous data into categories.
+   
+   - CONS:
+     - Assumes data follows a bell curve. If your data is heavily skewed or 
+       multimodal, performance degrades.
 ===============================================================================
 
-GaussianNB expects continuous numerical features (like height, temperature, or stock prices), 
-whereas MultinomialNB expects discrete counts (like word frequencies)."""
+"""
 
 import numpy as np
 from sklearn.naive_bayes import GaussianNB
