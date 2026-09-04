@@ -150,7 +150,7 @@ Group data points, perform dimensionality reduction, and extract underlying stru
 * **`24_dbscan_clustering.py`**: Uses density-based clustering (DBSCAN) to discover clusters of arbitrary shapes and automatically flag noise points.
 * **`25_hierarchical_clustering.py`** & **`create_dendrogram.py`**: Demonstrates Agglomerative Hierarchical Clustering, drawing tree-like hierarchical relationships.
 
-![Hierarchical Dendrogram](notes/Dendrogram.png)
+![Hierarchical Dendrogram](notes/Dendrogram.jpg)
 
 ### 🚨 11. Anomaly Detection
 Identify rare items, events, or observations that raise suspicions by differing significantly from the majority of the data.
