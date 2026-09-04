@@ -53,7 +53,7 @@ Discover how to scale numeric measurements so that features with larger ranges d
 * **`03a_load_wine_sample.py`**: Explores the Wine dataset, focusing on multi-class properties.
 * **`03b_feature_scaling_normalization.py`**: Exhaustive guide detailing `StandardScaler`, `MinMaxScaler`, and `RobustScaler`, demonstrating when and why to use each depending on data skewness and outliers.
 
-![Scalers Comparison](notes/Scalers_Comparison.png)
+![Scalers Comparison](notes/Scalers_Comparison.jpeg)
 
 ### 🏷️ 03. Categorical Feature Encoding
 Learn to cleanly transform text and categorical features into a format suitable for mathematical models.
@@ -129,7 +129,6 @@ Combine multiple weak predictors to construct powerful robust ensembles.
 * **`18_random_forest.py`**: Explores bootstrap aggregating (Bagging) using Random Forests, evaluating feature importances and Out-of-Bag (OOB) error.
 
 ![Random Forest Mechanics](notes/RandomForest.jpeg)
-![Random Forest Classifier](notes/RandomForestClassifier.jpeg)
 
 * **`19_adaboost_ensembles.py`**: Demonstrates adaptive boosting (AdaBoost) sequentially training shallow stumps to focus on misclassified samples.
 * **`20_gradient_boosting.py`**: Compares classic Gradient Boosting Machines (GBM) with the ultra-fast Histogram-Based Gradient Boosting (`HistGradientBoostingClassifier`), showcasing how they handle splitting on large datasets.
