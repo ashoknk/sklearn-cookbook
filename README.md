@@ -2,6 +2,9 @@
 
 Welcome to the **Scikit-Learn Cookbook**! This repository is a step-by-step, hands-on educational guide designed to help beginners and intermediate practitioners master machine learning concepts using **scikit-learn**. 
 
+Please check out this YouTube video playlist for a detailed explanation of the code:  https://www.youtube.com/watch?v=GvfpAW2j0Rk&list=PLCh88Vobyut4
+
+
 Instead of theoretical hand-waving, this cookbook offers highly documented, runnable Python scripts exploring the core estimator API, data preprocessing pipelines, classical supervised models, validation methodologies, ensemble architectures, and unsupervised clustering.
 
 ---
